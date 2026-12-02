@@ -1,0 +1,49 @@
+<div class="studio-layout studio-theme">
+
+  <header class="studio-header">
+
+    <a routerLink="/studio" class="studio-logo">
+      MORALITY <span>/ STUDIO</span>
+    </a>
+
+    <div class="header-actions">
+      <a routerLink="/" class="btn btn-outline">
+        Public website
+      </a>
+    </div>
+
+  </header>
+
+  <div class="studio-body">
+
+    <aside class="sidebar">
+
+      <p class="eyebrow">Workspace</p>
+
+      <nav class="sidebar-nav">
+        <a routerLink="/studio"
+           routerLinkActive="active"
+           [routerLinkActiveOptions]="{ exact: true }">
+          Dashboard
+        </a>
+
+        <a routerLink="/studio/experiences"
+           routerLinkActive="active">
+          Experiences
+        </a>
+
+        <a routerLink="/studio/media"
+           routerLinkActive="active">
+          Media library
+        </a>
+      </nav>
+
+    </aside>
+
+    <main class="workspace">
+      <router-outlet />
+    </main>
+
+  </div>
+
+</div>
