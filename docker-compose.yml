@@ -1,5 +1,6 @@
 
 services:
+
   database:
     image: postgres:17
     container_name: morality-db
@@ -22,5 +23,41 @@ services:
       timeout: 5s
       retries: 10
 
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    container_name: morality-backend
+
+    ports:
+      - "8080:8080"
+
+    environment:
+      DB_URL: jdbc:postgresql://database:5432/${POSTGRES_DB:-morality}
+      POSTGRES_USER: ${POSTGRES_USER:-morality}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
+
+    depends_on:
+      database:
+        condition: service_healthy
+
+    volumes:
+      - media_data:/app/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+
+    container_name: morality-frontend
+
+    ports:
+      - "4200:80"
+
+    depends_on:
+      - backend
+
 volumes:
   postgres_data:
+  media_data:
