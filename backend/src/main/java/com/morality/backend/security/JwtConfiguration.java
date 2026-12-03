@@ -1,0 +1,59 @@
+package com.morality.backend.security;
+
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+
+import javax.crypto.spec.SecretKeySpec;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.List;
+import java.util.Objects;
+
+@Configuration
+public class JwtConfiguration {
+    @Bean
+    JwtSettings jwtSettings(@Value("${JWT_SECRET}") String secret,
+                            @Value("${JWT_ISSUER:morality}") String issuer,
+                            @Value("${JWT_TTL_SECONDS:3600}") long ttlSeconds) {
+        byte[] key;
+        try {
+            key = Base64.getDecoder().decode(secret);
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalArgumentException("JWT_SECRET must be Base64 encoded");
+        }
+        if (key.length < 32) {
+            throw new IllegalArgumentException("JWT_SECRET must contain at least 32 random bytes, Base64 encoded");
+        }
+        return new JwtSettings(new SecretKeySpec(key, "HmacSHA256"), issuer, ttlSeconds);
+    }
+
+    @Bean
+    JwtEncoder jwtEncoder(JwtSettings settings) {
+        return new NimbusJwtEncoder(new ImmutableSecret<>(settings.key()));
+    }
+
+    @Bean
+    JwtDecoder jwtDecoder(JwtSettings settings) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(settings.key())
+                .macAlgorithm(MacAlgorithm.HS256).build();
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                new JwtTimestampValidator(Duration.ZERO),
+                new JwtIssuerValidator(settings.issuer()),
+                new JwtClaimValidator<Instant>("exp", Objects::nonNull),
+                new JwtClaimValidator<List<String>>("aud", audience -> audience != null && audience.contains("morality-api")),
+                new JwtClaimValidator<String>("sub", subject -> subject != null && !subject.isBlank())));
+        return decoder;
+    }
+}
