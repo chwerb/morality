@@ -1,7 +1,119 @@
-<section class="container section">
-  <p class="eyebrow">The anthology</p>
-  <h1>What do you believe?</h1>
-  <p class="text-muted">
-    Explore our philosophical experiences.
+<section class="container section library" aria-labelledby="library-title">
+  <header class="library-intro">
+    <p class="eyebrow">The anthology</p>
+    <h1 id="library-title" class="hero-title">What do you <em>believe?</em></h1>
+    <p class="text-muted">
+      Different worlds. Difficult choices. Questions without easy answers. <br />Find a story that
+      stays with you.
+    </p>
+  </header>
+
+  <div class="library-controls" role="search" aria-label="Find an experience">
+    <div class="search-row">
+      <div class="form-group search-field">
+        <label class="form-label" for="experience-search">Search experiences</label>
+        <input
+          id="experience-search"
+          class="form-control"
+          type="search"
+          placeholder="Search stories and themes…"
+          [value]="query()"
+          (input)="updateQuery($event)"
+          aria-controls="experience-results"
+        />
+      </div>
+      <div class="form-group duration-field">
+        <label class="form-label" for="experience-duration">Time to explore</label>
+        <select
+          id="experience-duration"
+          class="form-control"
+          [value]="maxDuration()"
+          (change)="updateDuration($event)"
+          aria-controls="experience-results"
+        >
+          <option value="0">Any duration</option>
+          <option value="20">20 minutes or less</option>
+          <option value="30">30 minutes or less</option>
+          <option value="45">45 minutes or less</option>
+        </select>
+      </div>
+    </div>
+    <fieldset class="theme-filters">
+      <legend class="form-label">Explore by theme</legend>
+      <div class="theme-options">
+        <button
+          class="theme-filter"
+          type="button"
+          [class.selected]="theme() === ''"
+          [attr.aria-pressed]="theme() === ''"
+          (click)="theme.set('')"
+        >
+          All themes
+        </button>
+        @for (item of experienceService.themes; track item) {
+          <button
+            class="theme-filter"
+            type="button"
+            [class.selected]="theme() === item"
+            [attr.aria-pressed]="theme() === item"
+            (click)="theme.set(item)"
+          >
+            {{ item }}
+          </button>
+        }
+      </div>
+    </fieldset>
+  </div>
+
+  <div class="results-heading">
+    <div>
+      <h2>Find your next perspective.</h2>
+      <p class="text-muted result-count" role="status" aria-live="polite" aria-atomic="true">
+        {{ experiences().length }}
+        {{ experiences().length === 1 ? 'experience' : 'experiences' }} to explore
+      </p>
+    </div>
+    <div class="results-actions">
+      @if (hasFilters()) {
+        <button type="button" class="clear-filters" (click)="clearFilters()">Clear filters</button>
+      }
+      <div class="form-group">
+        <label class="form-label" for="experience-sort">Sort by</label>
+        <select
+          id="experience-sort"
+          class="form-control"
+          [value]="sort()"
+          (change)="updateSort($event)"
+        >
+          <option value="featured">Featured</option>
+          <option value="shortest">Shortest first</option>
+          <option value="title">Title, A–Z</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div id="experience-results">
+    @if (experiences().length) {
+      <div class="grid grid-3 experience-grid">
+        @for (experience of experiences(); track experience.id) {
+          <app-experience-card [experience]="experience" (explore)="explore($event)" />
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <p class="eyebrow">A different path</p>
+        <h3>No stories found.</h3>
+        <p class="text-muted">
+          Try a different search or clear your filters to discover the anthology.
+        </p>
+        <button type="button" class="btn btn-outline" (click)="clearFilters()">
+          Show all experiences
+        </button>
+      </div>
+    }
+  </div>
+  <p class="library-note text-muted">
+    Take your time. Each experience is an invitation to reflect, never a test.
   </p>
 </section>

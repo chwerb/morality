@@ -1,0 +1,31 @@
+<article class="experience-card">
+  <div class="image-frame">
+    <img
+      [src]="experience.image"
+      [alt]="experience.imageAlt"
+      width="800"
+      height="560"
+      loading="lazy"
+    />
+    <span class="image-theme">{{ experience.themes[0] }}</span>
+  </div>
+  <div class="card-copy">
+    <p class="eyebrow">An interactive narrative</p>
+    <h3>{{ experience.title }}</h3>
+    <p class="description text-muted">{{ experience.description }}</p>
+    <div class="card-footer">
+      <p class="metadata text-muted">
+        {{ experience.durationMinutes }} min <span aria-hidden="true">·</span>
+        {{ experience.chapters }} chapters
+      </p>
+      <button
+        type="button"
+        class="explore-link"
+        (click)="explore.emit(experience.id)"
+        [attr.aria-label]="'Explore ' + experience.title"
+      >
+        Explore <span aria-hidden="true">↗</span>
+      </button>
+    </div>
+  </div>
+</article>
