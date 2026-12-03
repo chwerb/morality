@@ -1,0 +1,82 @@
+@if (state.loading()) {
+  <app-studio-state kind="loading" title="Loading characters…" />
+} @else if (state.error()) {
+  <a class="back" routerLink="/studio/experiences">← All experiences</a>
+  <app-studio-state
+    kind="error"
+    title="Characters unavailable"
+    [description]="state.error()"
+    (retry)="state.reload()"
+  />
+} @else if (state.experience(); as experience) {
+  <app-workspace-nav [experience]="experience" />
+  <div class="section-header">
+    <div>
+      <h2>Characters</h2>
+      <p class="text-muted">The people who bring your narrative to life.</p>
+    </div>
+    <button
+      class="btn btn-primary"
+      type="button"
+      [disabled]="state.busy() || editor() !== undefined"
+      (click)="open(null)"
+    >
+      + New character
+    </button>
+  </div>
+  @if (state.actionError()) {
+    <p class="notice error" role="alert">
+      {{ state.actionError() }} Your entries are still here; try saving again.
+    </p>
+  }
+  @if (state.notice()) {
+    <p class="notice success" role="status">{{ state.notice() }}</p>
+  }
+  @if (editor() !== undefined) {
+    <section class="card editor" aria-labelledby="character-editor-heading">
+      <div class="section-header">
+        <h3 id="character-editor-heading">{{ editor() ? 'Edit character' : 'New character' }}</h3>
+      </div>
+      <app-character-form
+        [value]="editor() ?? null"
+        [saving]="state.busy()"
+        (saved)="save($event)"
+        (cancelled)="editor.set(undefined)"
+      />
+    </section>
+  }
+  @if (!experience.characters.length) {
+    <app-studio-state
+      title="Who will tell this story?"
+      description="Create a character and explore their background, motivations and narrative role."
+    />
+  } @else {
+    <div class="grid grid-2" [attr.aria-busy]="state.busy()">
+      @for (character of experience.characters; track character.id) {
+        <article class="card character-card">
+          <header>
+            <span class="initial" aria-hidden="true">{{
+              character.name.charAt(0).toUpperCase()
+            }}</span>
+            <div>
+              <p class="eyebrow">{{ character.role | titlecase }}</p>
+              <h3>{{ character.name }}</h3>
+            </div>
+          </header>
+          <p class="text-muted preserve-lines description">{{ character.description }}</p>
+          <footer>
+            <button
+              class="btn btn-outline"
+              type="button"
+              [disabled]="state.busy() || editor() !== undefined"
+              (click)="open(character)"
+              [attr.aria-label]="'Edit ' + character.name"
+            >
+              Edit character
+            </button>
+          </footer>
+        </article>
+      }
+    </div>
+  }
+}
