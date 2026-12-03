@@ -1,0 +1,110 @@
+
+/* Buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 12px 24px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-sm);
+  font-weight: 600;
+  transition: var(--transition-normal);
+}
+
+.btn-primary {
+  background: var(--color-ivory);
+  color: var(--color-obsidian);
+}
+
+.btn-primary:hover {
+  background: var(--color-gold);
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--text-primary);
+  border-color: var(--accent);
+}
+
+.btn-outline:hover {
+  background: var(--accent);
+  color: var(--color-obsidian);
+}
+
+.btn-danger {
+  background: var(--color-crimson);
+  color: var(--color-ivory);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+}
+
+/* Form elements */
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.form-label {
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+}
+
+.form-control {
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  transition: var(--transition-fast);
+}
+
+.form-control:focus {
+  border-color: var(--accent);
+}
+
+.form-error {
+  font-size: var(--font-sm);
+  color: var(--color-error);
+}
+
+/* Cards */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+}
+
+/* Narrative choices */
+
+.choice-btn {
+  display: block;
+  width: 100%;
+  padding: 20px 24px;
+  text-align: left;
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  transition: var(--transition-normal);
+}
+
+.choice-btn:hover {
+  border-color: var(--accent);
+  transform: translateX(4px);
+}
+
+.choice-btn.selected {
+  border-color: var(--accent);
+  background: var(--color-panel);
+}

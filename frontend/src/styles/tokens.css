@@ -1,0 +1,74 @@
+
+:root {
+  /* Brand colors */
+  --color-obsidian: #0D0D0D;
+  --color-charcoal: #1C1C1C;
+  --color-ivory: #E9E4DA;
+  --color-crimson: #8B3030;
+  --color-gold: #A89B85;
+
+  /* Studio colors */
+  --color-studio: #161719;
+  --color-panel: #212226;
+  --color-border: #383A3D;
+  --color-muted: #AAA39A;
+
+  /* Semantic colors */
+  --color-success: #719984;
+  --color-warning: #D4A574;
+  --color-error: #D47777;
+
+  /* Default theme */
+  --background: var(--color-obsidian);
+  --surface: var(--color-charcoal);
+  --text-primary: var(--color-ivory);
+  --text-secondary: var(--color-muted);
+  --accent: var(--color-gold);
+
+  /* Typography */
+  --font-heading: 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'Inter', Arial, sans-serif;
+
+  --font-xs: 0.75rem;
+  --font-sm: 0.875rem;
+  --font-base: 1rem;
+  --font-lg: 1.25rem;
+  --font-xl: 1.5rem;
+  --font-2xl: 2rem;
+  --font-3xl: 3rem;
+  --font-hero: clamp(3rem, 5vw, 5rem);
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+
+  /* Borders */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+
+  /* Layout */
+  --container-width: 1440px;
+  --sidebar-width: 240px;
+  --navbar-height: 80px;
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-normal: 300ms ease;
+  --transition-slow: 600ms ease;
+  --transition-cinematic: 1200ms ease;
+}
+
+/* Studio theme */
+.studio-theme {
+  --background: var(--color-studio);
+  --surface: var(--color-panel);
+  --font-heading: var(--font-body);
+}

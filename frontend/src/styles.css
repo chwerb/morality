@@ -1,1 +1,7 @@
-/* You can add global styles to this file, and also import other style files */
+
+@import './styles/tokens.css';
+@import './styles/reset.css';
+@import './styles/typography.css';
+@import './styles/components.css';
+@import './styles/layouts.css';
+@import './styles/animations.css';
