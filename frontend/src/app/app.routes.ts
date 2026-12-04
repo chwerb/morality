@@ -5,8 +5,7 @@ import { StudioLayout } from './layouts/studio-layout/studio-layout';
 import { PlayerLayout } from './layouts/player-layout/player-layout';
 
 import { Home } from './features/home/home';
-import { ExperienceList } from './features/experiences/experience-list/experience-list';
-import { Dashboard } from './features/studio/dashboard/dashboard';
+import { STUDIO_ROUTES } from './features/studio/studio.routes';
 import { Player } from './features/player/player';
 
 export const routes: Routes = [
@@ -15,17 +14,10 @@ export const routes: Routes = [
     path: 'studio',
     component: StudioLayout,
     children: [
-      {
-        path: '',
-        component: Dashboard
-      },
-      {
-        path: 'experiences',
-        component: Dashboard
-      },
+      ...STUDIO_ROUTES,
       {
         path: 'media',
-        component: Dashboard
+        loadComponent: () => import('./features/studio/dashboard/dashboard').then(m => m.Dashboard)
       }
     ]
   },
@@ -51,7 +43,8 @@ export const routes: Routes = [
       },
       {
         path: 'experiences',
-        component: ExperienceList
+        loadChildren: () => import('./features/experiences/experiences.routes')
+          .then(m => m.EXPERIENCE_ROUTES)
       }
     ]
   },
