@@ -16,7 +16,7 @@ import {
   tap,
 } from 'rxjs';
 import { StudioExperience } from '../models/studio.models';
-import { STUDIO_DATA, studioErrorMessage } from './mock-studio-data';
+import { STUDIO_DATA, StudioDataError, studioErrorMessage } from './studio-data';
 
 /** A fresh instance per page; switchMap cancels requests when the route ID changes. */
 @Injectable()
@@ -91,7 +91,16 @@ export class StudioWorkspaceState {
           this.notice.set(message);
           onSuccess(experience);
         },
-        error: (error) => this.actionError.set(studioErrorMessage(error)),
+        error: (error) => {
+          if (error instanceof StudioDataError && error.saved) {
+            // The POST/PUT/DELETE succeeded. Require a fresh read instead of
+            // offering a retry that might create the same chapter/character twice.
+            this.error.set(error.message);
+            this.experience.set(null);
+          } else {
+            this.actionError.set(studioErrorMessage(error));
+          }
+        },
       });
   }
 }

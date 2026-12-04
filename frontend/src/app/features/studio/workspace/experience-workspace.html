@@ -15,10 +15,32 @@
       <h2>Overview</h2>
       <p class="text-muted">The foundation of your narrative.</p>
     </div>
-    <a class="btn btn-outline" [routerLink]="['/studio/experiences', experience.id, 'edit']"
-      >Edit experience</a
-    >
+    <div class="actions">
+      <a class="btn btn-outline" [routerLink]="['/studio/experiences', experience.id, 'edit']"
+        >Edit experience</a
+      >
+      <button
+        class="btn btn-danger"
+        type="button"
+        [disabled]="state.busy()"
+        (click)="confirmRemoval()"
+      >
+        Delete experience
+      </button>
+    </div>
   </div>
+  @if (removing()) {
+    <app-studio-confirm-dialog
+      [title]="'Delete “' + experience.title + '”?'"
+      description="Only empty experiences can be deleted. Remove its chapters and characters first. Deletion cannot be undone."
+      confirmLabel="Delete experience"
+      cancelLabel="Keep experience"
+      [busy]="state.busy()"
+      [error]="state.actionError()"
+      (confirmed)="remove()"
+      (cancelled)="removing.set(false)"
+    />
+  }
   <section class="stats" aria-label="Narrative structure">
     <div class="card stat">
       <span>Chapters</span><strong>{{ experience.chapterCount }}</strong>
@@ -27,19 +49,24 @@
       <span>Characters</span><strong>{{ experience.characterCount }}</strong>
     </div>
     <div class="card stat">
-      <span>Scenes</span><strong>{{ experience.sceneCount }}</strong>
+      <span>Scenes</span><strong>{{ experience.sceneCount ?? 'Not available' }}</strong>
     </div>
   </section>
   <div class="stack">
     <section class="card" aria-labelledby="about-heading">
-      <p class="eyebrow">{{ experience.theme }}</p>
+      <p class="eyebrow">{{ experience.theme || 'Theme not set' }}</p>
       <h2 id="about-heading">About this experience</h2>
-      <p class="preserve-lines">{{ experience.summary }}</p>
+      <p class="preserve-lines">{{ experience.summary || 'No summary yet.' }}</p>
       @if (experience.description) {
         <p class="text-muted preserve-lines">{{ experience.description }}</p>
       }
       <p class="meta">
-        {{ experience.estimatedMinutes }} minute experience · Updated
+        @if (experience.estimatedMinutes !== null) {
+          {{ experience.estimatedMinutes }} minute experience
+        } @else {
+          Duration not set
+        }
+        · Updated
         {{ experience.updatedAt | date: 'medium' }}
       </p>
     </section>

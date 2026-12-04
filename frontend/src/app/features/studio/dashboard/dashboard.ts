@@ -6,7 +6,7 @@ import { Subject, switchMap, catchError, EMPTY, startWith, tap } from 'rxjs';
 import { ExperienceCard } from '../components/experience-card';
 import { StudioState } from '../components/studio-state';
 import { ExperienceStatus, ExperienceSummary } from '../models/studio.models';
-import { STUDIO_DATA, studioErrorMessage } from '../services/mock-studio-data';
+import { STUDIO_DATA, studioErrorMessage } from '../services/studio-data';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink, ExperienceCard, StudioState],

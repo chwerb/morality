@@ -30,12 +30,20 @@ import { StudioWorkspaceState } from '../services/studio-workspace-state';
     @if (state.loading()) {
       <app-studio-state kind="loading" title="Loading experience details…" />
     } @else if (state.error()) {
-      <app-studio-state
-        kind="error"
-        title="Experience unavailable"
-        [description]="state.error()"
-        (retry)="state.reload()"
-      />
+      @if (isNew) {
+        <section class="card" role="alert">
+          <h2>Experience created; response unavailable</h2>
+          <p>{{ state.error() }}</p>
+          <a class="btn btn-outline" routerLink="/studio/experiences">Back to experiences</a>
+        </section>
+      } @else {
+        <app-studio-state
+          kind="error"
+          title="Experience unavailable"
+          [description]="state.error()"
+          (retry)="state.reload()"
+        />
+      }
     } @else {
       @if (state.actionError()) {
         <p class="notice error" role="alert">

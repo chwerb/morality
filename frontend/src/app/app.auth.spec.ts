@@ -1,4 +1,4 @@
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting,
@@ -12,7 +12,7 @@ import { AUTH_STORAGE, AUTH_TOKEN_KEY } from './core/auth/auth.config';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { AuthService } from './core/auth/auth.service';
 import { Account } from './core/auth/auth.models';
-import { STUDIO_MOCK_DELAY } from './features/studio/services/mock-studio-data';
+import { STUDIO_DATA } from './features/studio/services/studio-data';
 
 const account: Account = {
   id: 'writer-id',
@@ -35,7 +35,6 @@ describe('Authentication application integration', () => {
         provideRouter(routes),
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
-        { provide: STUDIO_MOCK_DELAY, useValue: 0 },
         {
           provide: AUTH_STORAGE,
           useValue: {
@@ -100,8 +99,13 @@ describe('Authentication application integration', () => {
     await navigation;
     expect(TestBed.inject(Router).url).toBe('/studio/media');
     expect(TestBed.inject(AuthService).account()).toEqual(account);
+    const list = http.expectOne('/api/experiences');
+    expect(list.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
+    list.flush([]);
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.textContent).toContain('Every story starts with a question');
     const failure = vi.fn();
-    TestBed.inject(HttpClient).get('/api/experiences').subscribe({ error: failure });
+    TestBed.inject(STUDIO_DATA).listExperiences().subscribe({ error: failure });
     http
       .expectOne('/api/experiences')
       .flush({ message: 'Invalid token' }, { status: 401, statusText: 'Unauthorized' });

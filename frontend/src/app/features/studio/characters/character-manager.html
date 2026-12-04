@@ -18,16 +18,14 @@
     <button
       class="btn btn-primary"
       type="button"
-      [disabled]="state.busy() || editor() !== undefined"
+      [disabled]="state.busy() || editor() !== undefined || !!removing()"
       (click)="open(null)"
     >
       + New character
     </button>
   </div>
   @if (state.actionError()) {
-    <p class="notice error" role="alert">
-      {{ state.actionError() }} Your entries are still here; try saving again.
-    </p>
+    <p class="notice error" role="alert">{{ state.actionError() }} Please try again.</p>
   }
   @if (state.notice()) {
     <p class="notice success" role="status">{{ state.notice() }}</p>
@@ -45,6 +43,18 @@
       />
     </section>
   }
+  @if (removing(); as character) {
+    <app-studio-confirm-dialog
+      [title]="'Remove “' + character.name + '”?'"
+      description="This character will be permanently removed from the experience. This action cannot be undone."
+      confirmLabel="Remove character"
+      cancelLabel="Keep character"
+      [busy]="state.busy()"
+      [error]="state.actionError()"
+      (confirmed)="remove()"
+      (cancelled)="removing.set(null)"
+    />
+  }
   @if (!experience.characters.length) {
     <app-studio-state
       title="Who will tell this story?"
@@ -59,20 +69,31 @@
               character.name.charAt(0).toUpperCase()
             }}</span>
             <div>
-              <p class="eyebrow">{{ character.role | titlecase }}</p>
+              <p class="eyebrow">
+                {{ character.role ? (character.role | titlecase) : 'Role not set' }}
+              </p>
               <h3>{{ character.name }}</h3>
             </div>
           </header>
           <p class="text-muted preserve-lines description">{{ character.description }}</p>
-          <footer>
+          <footer class="actions">
             <button
               class="btn btn-outline"
               type="button"
-              [disabled]="state.busy() || editor() !== undefined"
+              [disabled]="state.busy() || editor() !== undefined || !!removing()"
               (click)="open(character)"
               [attr.aria-label]="'Edit ' + character.name"
             >
               Edit character
+            </button>
+            <button
+              class="btn btn-outline"
+              type="button"
+              [disabled]="state.busy() || editor() !== undefined || !!removing()"
+              (click)="confirmRemoval(character)"
+              [attr.aria-label]="'Remove ' + character.name"
+            >
+              Remove character
             </button>
           </footer>
         </article>
