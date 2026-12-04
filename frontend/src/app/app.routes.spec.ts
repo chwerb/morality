@@ -3,13 +3,33 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { STUDIO_MOCK_DELAY } from './features/studio/services/mock-studio-data';
+import { signal } from '@angular/core';
+import { of } from 'rxjs';
+import { AuthService } from './core/auth/auth.service';
 
 describe('Application route integration', () => {
   let harness: RouterTestingHarness;
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), { provide: STUDIO_MOCK_DELAY, useValue: 0 }],
+      providers: [
+        provideRouter(routes),
+        { provide: STUDIO_MOCK_DELAY, useValue: 0 },
+        // These tests exercise route composition; app.auth.spec covers real authentication.
+        {
+          provide: AuthService,
+          useValue: {
+            ensureSession: () => of(true),
+            account: signal({
+              id: 'writer',
+              displayName: 'Writer',
+              email: 'writer@example.com',
+              role: 'WRITER',
+            }),
+            logout: vi.fn(),
+          },
+        },
+      ],
     });
     harness = await RouterTestingHarness.create();
   });
@@ -79,7 +99,9 @@ describe('Application route integration', () => {
     await expectContent('h1', 'The Last Signal');
     await harness.navigateByUrl('/studio/experiences/price-of-silence');
     await expectContent('h1', 'The Price of Silence');
-    expect(page().querySelector('app-workspace-nav a[href$="/price-of-silence/chapters"]')).not.toBeNull();
+    expect(
+      page().querySelector('app-workspace-nav a[href$="/price-of-silence/chapters"]'),
+    ).not.toBeNull();
     expectStudioShell();
   });
 
