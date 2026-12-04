@@ -2,7 +2,9 @@
 
 Date: 2026-12-04. Repository: https://github.com/chwerb/morality.
 
-**Final verdict: BLOCKED.** No Wave 2 implementation was merged: all four source branch tips still equal main, while their implementations exist only as dirty working-tree changes. Merging those refs would import nothing. The safe completed scope is the repository/readiness audit, dependency coordination, independent JWT deployment wiring, baseline verification and these reports.
+**Current final verdict: READY WITH KNOWN LIMITATIONS.** All four completed source deliveries are now integrated, actual Scene counts are wired, and combined unit/build, PostgreSQL/API, browser and restart verification passes. See sections 11–13 for the authoritative final state and PR proposal.
+
+**Historical snapshot:** sections 1–10 preserve the initial blocked audit before the agents finalized their commits. Their uncommitted-source, missing-UI and blocked-test statements describe that earlier state only. The resumed integration below supersedes those readiness statements without erasing the original evidence.
 
 Related deliverables: [test evidence](./WAVE_2_TEST_REPORT.md), [coordination tasks](./WAVE_2_COORDINATION_LOG.md).
 
@@ -150,3 +152,216 @@ Suggested local commit: `fix(integration): audit wave 2 readiness and provision 
 > **Verification:** Angular production build + 61 tests; Maven verify + 106 tests; Docker image builds; isolated PostgreSQL/Nginx/backend startup; 32 baseline API assertions; restart persistence and public/layout browser smoke checks.
 >
 > **Blocking limitations:** zero Wave 2 source commits delivered; Studio remains unguarded/mock-backed, login/register UI unavailable, reorder and story/media APIs not integrated. See the three Wave 2 reports. This is not a completed full-stack Wave 2 release.
+
+## 11. Final resumed integration — authoritative outcome
+
+The agents subsequently completed and published their own branches. Fresh fetches, clean source status, immutable source diffs/contracts and independent backend/frontend/security reviews allowed integration to resume. No dirty snapshots were imported. Canonical auth is an ancestor of the Studio delivery; the copied auth draft was intentional approved reuse, not competing services.
+
+### Delivered sources and actual merge sequence
+
+| Order | Source | Exact source SHA | Local merge commit | Post-merge evidence |
+| --- | --- | --- | --- | --- |
+| 1 | `feature/api-alignment` | `38733d33579fa1e58e0de59fd8956605c0f6ea79` | `ff94b76aea5fea6a03251f9a8d8b89f895fec394` | Maven verify: 151 tests and packaging PASS |
+| 2 | `feature/auth-ui` | `5f235ea344a54c4f2acbf31dbeb8c8c81d5b3a06` | `77bee1e6de6cbe7e3b6ba9069379769f86bb9ce1` | Production build, 127 tests and app/spec TypeScript PASS |
+| 3 | `feature/story-builder-api` | `b187a107ee4d76e5361808e778cebe8a43692d8b` | `c652e40a5299db69d37ba197d96590034439c3e7` | Combined pre-glue Maven verify: 197 tests PASS |
+| — | Integration-owned Scene counts | — | `cf5f3db1d27d5035807cf81f475f9f3b426c199f` | Combined Maven verify: 198 tests, 18 classes, packaging PASS |
+| 4 | `feature/persistent-studio` | `7286816dbf4b43e50b3450aa0da4adf68642711d` | `230cc21b8b29cc7d6c7f1aed653b0a5bad72634b` | Final production build, 164 tests / 24 files, app/spec TypeScript PASS |
+
+Builder moved ahead of Studio because Studio was still unfinished when the three other committed deliveries became ready; builder depends on the backend, not the frontend adapter. Studio then arrived with reviewed auth ancestry and a Studio-only diff. Before every merge the integration tree was clean; each source was checked for ancestry and scoped changes. All four source tips are now verified ancestors of integration HEAD.
+
+**Conflicts:** no textual conflicts occurred in any merge. Git auto-merged the shared backend properties; manual inspection confirmed both strict Jackson flags, 10MB file/12MB request limits, persistent media root and existing Swagger configuration survived. Auth providers/routes/layouts have one canonical implementation; Studio's additional HTTP/test fixtures were preserved. No blanket ours/theirs resolution was used.
+
+### Integration-owned fixes and semantics
+
+Besides the earlier required JWT pass-through, the only application glue is the real Scene count mapping. Constructor-injected SceneRepository counts through `Scene -> Chapter -> Experience`, with existing ownership gates before count access. Experience list/get/create/update and Chapter list/get/create/update/reorder all use centralized response mapping. DTOs expose real numeric counts, including zero for empty sets; no count column, fabricated data or additional endpoint was introduced. Compatibility constructors remain for existing Java callers, while production responses always supply repository counts.
+
+Existing null-count tests were strengthened to numeric-zero assertions. Real HTTP/JPA regressions exercise create/move/delete effects, an unrelated empty owned experience, metadata/reorder response paths, foreign-writer denial and wrong-parent rejection. Swagger and both API contracts distinguish the historical standalone alignment null state from the implemented combined state. This task is **closed by code and executed tests**, not merely by merging Scene entities.
+
+### Final functionality and test evidence
+
+- **PASS:** 198 backend tests / 18 classes and packaging; final backend tree is unchanged by the later frontend-only Studio merge.
+- **PASS:** final Angular production/template build, both TypeScript checks and 164 tests / 24 files.
+- **PASS:** final frontend/backend Docker builds and isolated PostgreSQL 17.12/backend/Nginx startup with externally generated JWT/database test values.
+- **PASS:** 51 combined PostgreSQL-backed API assertions: metadata, roles, coercion validation, atomic reorder/rollback, real counts, graph readiness, nested ownership/boundaries, protected PNG upload/download and deletion-reference conflicts, spoof rejection and all 26 story/media/graph OpenAPI operations.
+- **PASS:** 26 production-browser assertions with zero console/runtime errors: public/detail/player shell regression, anonymous/post-logout guards, UI registration/login/logout, authenticated `/me` restoration, 320px auth layout, real empty dashboard, experience/chapter/character create/edit, one-request reorder, refresh persistence and confirmed deletes. No Studio mock fallback is present.
+- **PASS:** eight checks after complete isolated stack stop/start: account login, graph/start, counts, metadata, chapter edits/order, narrative role, byte-identical PNG and graph readiness.
+- **PASS:** manual alignment SQL executed twice transactionally on the existing dedicated baseline PostgreSQL fixture; original IDs/content/ownership/relationships/order/timestamps and users preserved, explicit DRAFT/SUPPORTING defaults applied and legacy metadata retained as null.
+
+The initial unguarded/missing-auth/mock-backed observations are **resolved** in the final combined state. Source alignment's later failed PostgreSQL attempt had missing compiled main resources; a fresh exact-commit Maven lifecycle and the independent final PostgreSQL/API/migration checks passed. Its failed attempt remains recorded rather than relabeled successful. All exact commands and limitations are in the latest section of the [test report](./WAVE_2_TEST_REPORT.md).
+
+### Security, logs and deployment boundaries
+
+Final review confirms one scoped bearer interceptor, restored-session validation, parent/child guards, unchanged backend authorization and owner-scoped real requests. Protected media remains authenticated; cross-experience scene/start/move references fail. Production mock references are absent outside tests; public catalogue fixtures remain intentionally separate from private writer APIs. Limited added-line secret scanning found no matching embedded signing/private/provider key; no generated credentials are tracked.
+
+Own running image IDs matched freshly built tags. JWT presence/Base64/decoded length was inspected without printing the value; database/media writable mounts matched the intended volumes. Nginx syntax, direct health, proxied health, frontend HTML and database readiness all passed. Logs contained three expected foreign-key failures from negative reference tests and seven transient Nginx 502/connect-refused entries during startup/restart, resolved once backend readiness returned 200. Backend/frontend still lack configured Docker healthchecks; current readiness was verified by HTTP, not invented Docker HEALTHY states.
+
+All audit containers are stopped after verification; own test volumes remain. No shared/main/agent database or media volume was deleted or used for new integration fixtures. Main/origin-main remain `fcace16193aeeb187861b0af03fac31ed578d481`; source branches were authored/published by their owners, not modified by this coordinator. Integration is local, has no upstream, and was not pushed or used to create/merge a remote PR.
+
+### Remaining limitations and exact next actions
+
+No unfinished source delivery or failing final integration check remains. Readiness is for **review of this Wave 2 authoring scope**, not a claim that the whole product is complete.
+
+1. Review the integration diff and PR proposal below. Separately authorize remote publication; no push/main merge is assumed.
+2. Before deployment to an existing non-test database, back up PostgreSQL and media together, stop writers, apply the reviewed manual alignment SQL and verify retained records. Story tables still use existing Hibernate schema update; review that additive rollout against the backed-up target. The dedicated test migration does not migrate production.
+3. Provision stable private JWT and intended database credentials. Use coordinated ports/container names; default fixed names collide with the existing stack. Only PostgreSQL has a declared container healthcheck, so retain readiness/retry checks or schedule a separate health-aware deployment improvement.
+4. Keep publication, real player sessions/replay/versioning and public catalogue persistence unavailable until their own contracts/features are delivered. Public previews/player/media-navigation placeholders are preserved; there is no Angular story designer/media library in this backend foundation.
+5. Media orphan sweeping, distributed filesystem/database transactions, load/concurrency benchmarks and a full accessibility/cross-browser audit remain outside the completed checks. Actual images, references and restart persistence were verified; broader guarantees are not claimed.
+
+## 12. Final recommended Pull Request description
+
+> **Title:** Integrate authenticated persistent Studio and story-builder APIs
+>
+> **Summary**
+> - Integrate API metadata/roles/atomic ordering, canonical Angular auth, persistent Studio CRUD and secured scene/block/choice/graph/media APIs.
+> - Preserve public/player routing and shared design conventions; production Studio uses HTTP exclusively.
+> - Wire database-derived Scene counts into every Experience/Chapter response path with ownership and regression coverage.
+> - Pass required external JWT configuration through Compose; document migration/storage and integration evidence.
+>
+> **Verification**
+> - Angular production/template build, app/spec TypeScript and 164 tests pass.
+> - Maven verify passes 198 tests plus packaging.
+> - Both Docker images build; isolated PostgreSQL/Nginx/backend startup and schema preservation pass.
+> - 51 combined API, 26 production-browser and eight restart assertions pass, including graph and byte-identical media persistence.
+>
+> **Known limitations / rollout**
+> - Apply reviewed manual metadata SQL to a backed-up target; story-table rollout still uses Hibernate update.
+> - Public catalogue remains preview fixtures; publishing, sessions/replay and Angular graph/media editors are not delivered here.
+> - Existing fixed deployment names/ports need coordination; backend/frontend healthchecks, orphan sweeping and broader load/accessibility testing are separate work.
+>
+> Evidence: Wave 2 integration/test/coordination reports. Proposed for review only; no remote publication/main merge performed.
+
+## 13. Complete changed-file inventory
+
+The following tracked inventory is generated from `git diff --name-status fcace16 HEAD` at the final integrated source. It includes imported features, integration glue, contracts and reports. There are 129 changed paths; rename rows retain their original path. Final report-only edits do not add paths. No credential file, generated artifact, dependency manifest or lockfile is included.
+
+| Git status | Path relative to repository root |
+| --- | --- |
+| M | [.env.example](../../.env.example) |
+| M | [README.md](../../README.md) |
+| M | [backend/src/main/java/com/morality/backend/chapter/Chapter.java](../../backend/src/main/java/com/morality/backend/chapter/Chapter.java) |
+| M | [backend/src/main/java/com/morality/backend/chapter/ChapterController.java](../../backend/src/main/java/com/morality/backend/chapter/ChapterController.java) |
+| A | [backend/src/main/java/com/morality/backend/chapter/ChapterReorderRequest.java](../../backend/src/main/java/com/morality/backend/chapter/ChapterReorderRequest.java) |
+| M | [backend/src/main/java/com/morality/backend/chapter/ChapterRepository.java](../../backend/src/main/java/com/morality/backend/chapter/ChapterRepository.java) |
+| M | [backend/src/main/java/com/morality/backend/chapter/ChapterResponse.java](../../backend/src/main/java/com/morality/backend/chapter/ChapterResponse.java) |
+| M | [backend/src/main/java/com/morality/backend/chapter/ChapterService.java](../../backend/src/main/java/com/morality/backend/chapter/ChapterService.java) |
+| M | [backend/src/main/java/com/morality/backend/character/Character.java](../../backend/src/main/java/com/morality/backend/character/Character.java) |
+| M | [backend/src/main/java/com/morality/backend/character/CharacterController.java](../../backend/src/main/java/com/morality/backend/character/CharacterController.java) |
+| M | [backend/src/main/java/com/morality/backend/character/CharacterRepository.java](../../backend/src/main/java/com/morality/backend/character/CharacterRepository.java) |
+| M | [backend/src/main/java/com/morality/backend/character/CharacterRequest.java](../../backend/src/main/java/com/morality/backend/character/CharacterRequest.java) |
+| M | [backend/src/main/java/com/morality/backend/character/CharacterResponse.java](../../backend/src/main/java/com/morality/backend/character/CharacterResponse.java) |
+| A | [backend/src/main/java/com/morality/backend/character/CharacterRole.java](../../backend/src/main/java/com/morality/backend/character/CharacterRole.java) |
+| M | [backend/src/main/java/com/morality/backend/character/CharacterService.java](../../backend/src/main/java/com/morality/backend/character/CharacterService.java) |
+| M | [backend/src/main/java/com/morality/backend/experience/Experience.java](../../backend/src/main/java/com/morality/backend/experience/Experience.java) |
+| M | [backend/src/main/java/com/morality/backend/experience/ExperienceApiExceptionHandler.java](../../backend/src/main/java/com/morality/backend/experience/ExperienceApiExceptionHandler.java) |
+| M | [backend/src/main/java/com/morality/backend/experience/ExperienceController.java](../../backend/src/main/java/com/morality/backend/experience/ExperienceController.java) |
+| M | [backend/src/main/java/com/morality/backend/experience/ExperienceRepository.java](../../backend/src/main/java/com/morality/backend/experience/ExperienceRepository.java) |
+| M | [backend/src/main/java/com/morality/backend/experience/ExperienceRequest.java](../../backend/src/main/java/com/morality/backend/experience/ExperienceRequest.java) |
+| M | [backend/src/main/java/com/morality/backend/experience/ExperienceResponse.java](../../backend/src/main/java/com/morality/backend/experience/ExperienceResponse.java) |
+| M | [backend/src/main/java/com/morality/backend/experience/ExperienceService.java](../../backend/src/main/java/com/morality/backend/experience/ExperienceService.java) |
+| A | [backend/src/main/java/com/morality/backend/experience/ExperienceStatus.java](../../backend/src/main/java/com/morality/backend/experience/ExperienceStatus.java) |
+| A | [backend/src/main/java/com/morality/backend/media/MediaAsset.java](../../backend/src/main/java/com/morality/backend/media/MediaAsset.java) |
+| A | [backend/src/main/java/com/morality/backend/media/MediaAssetRepository.java](../../backend/src/main/java/com/morality/backend/media/MediaAssetRepository.java) |
+| A | [backend/src/main/java/com/morality/backend/media/MediaAssetResponse.java](../../backend/src/main/java/com/morality/backend/media/MediaAssetResponse.java) |
+| A | [backend/src/main/java/com/morality/backend/media/MediaController.java](../../backend/src/main/java/com/morality/backend/media/MediaController.java) |
+| A | [backend/src/main/java/com/morality/backend/media/MediaExceptionHandler.java](../../backend/src/main/java/com/morality/backend/media/MediaExceptionHandler.java) |
+| A | [backend/src/main/java/com/morality/backend/media/MediaService.java](../../backend/src/main/java/com/morality/backend/media/MediaService.java) |
+| A | [backend/src/main/java/com/morality/backend/media/MediaStorage.java](../../backend/src/main/java/com/morality/backend/media/MediaStorage.java) |
+| A | [backend/src/main/java/com/morality/backend/story/Appearance.java](../../backend/src/main/java/com/morality/backend/story/Appearance.java) |
+| A | [backend/src/main/java/com/morality/backend/story/BlockController.java](../../backend/src/main/java/com/morality/backend/story/BlockController.java) |
+| A | [backend/src/main/java/com/morality/backend/story/BlockType.java](../../backend/src/main/java/com/morality/backend/story/BlockType.java) |
+| A | [backend/src/main/java/com/morality/backend/story/Choice.java](../../backend/src/main/java/com/morality/backend/story/Choice.java) |
+| A | [backend/src/main/java/com/morality/backend/story/ChoiceController.java](../../backend/src/main/java/com/morality/backend/story/ChoiceController.java) |
+| A | [backend/src/main/java/com/morality/backend/story/ChoiceRepository.java](../../backend/src/main/java/com/morality/backend/story/ChoiceRepository.java) |
+| A | [backend/src/main/java/com/morality/backend/story/Scene.java](../../backend/src/main/java/com/morality/backend/story/Scene.java) |
+| A | [backend/src/main/java/com/morality/backend/story/SceneBlock.java](../../backend/src/main/java/com/morality/backend/story/SceneBlock.java) |
+| A | [backend/src/main/java/com/morality/backend/story/SceneBlockRepository.java](../../backend/src/main/java/com/morality/backend/story/SceneBlockRepository.java) |
+| A | [backend/src/main/java/com/morality/backend/story/SceneController.java](../../backend/src/main/java/com/morality/backend/story/SceneController.java) |
+| A | [backend/src/main/java/com/morality/backend/story/SceneRepository.java](../../backend/src/main/java/com/morality/backend/story/SceneRepository.java) |
+| A | [backend/src/main/java/com/morality/backend/story/SceneType.java](../../backend/src/main/java/com/morality/backend/story/SceneType.java) |
+| A | [backend/src/main/java/com/morality/backend/story/StoryApiExceptionHandler.java](../../backend/src/main/java/com/morality/backend/story/StoryApiExceptionHandler.java) |
+| A | [backend/src/main/java/com/morality/backend/story/StoryDtos.java](../../backend/src/main/java/com/morality/backend/story/StoryDtos.java) |
+| A | [backend/src/main/java/com/morality/backend/story/StoryService.java](../../backend/src/main/java/com/morality/backend/story/StoryService.java) |
+| A | [backend/src/main/java/com/morality/backend/storygraph/GraphDtos.java](../../backend/src/main/java/com/morality/backend/storygraph/GraphDtos.java) |
+| A | [backend/src/main/java/com/morality/backend/storygraph/StoryConfiguration.java](../../backend/src/main/java/com/morality/backend/storygraph/StoryConfiguration.java) |
+| A | [backend/src/main/java/com/morality/backend/storygraph/StoryConfigurationRepository.java](../../backend/src/main/java/com/morality/backend/storygraph/StoryConfigurationRepository.java) |
+| A | [backend/src/main/java/com/morality/backend/storygraph/StoryGraphController.java](../../backend/src/main/java/com/morality/backend/storygraph/StoryGraphController.java) |
+| A | [backend/src/main/java/com/morality/backend/storygraph/StoryGraphService.java](../../backend/src/main/java/com/morality/backend/storygraph/StoryGraphService.java) |
+| A | [backend/src/main/java/com/morality/backend/storygraph/StoryGraphValidator.java](../../backend/src/main/java/com/morality/backend/storygraph/StoryGraphValidator.java) |
+| M | [backend/src/main/resources/application.properties](../../backend/src/main/resources/application.properties) |
+| A | [backend/src/main/resources/db/migration/manual/V002__align_experience_metadata.sql](../../backend/src/main/resources/db/migration/manual/V002__align_experience_metadata.sql) |
+| A | [backend/src/test/java/com/morality/backend/chapter/ChapterReorderIntegrationTest.java](../../backend/src/test/java/com/morality/backend/chapter/ChapterReorderIntegrationTest.java) |
+| M | [backend/src/test/java/com/morality/backend/chapter/ChapterServiceTest.java](../../backend/src/test/java/com/morality/backend/chapter/ChapterServiceTest.java) |
+| A | [backend/src/test/java/com/morality/backend/character/CharacterRoleIntegrationTest.java](../../backend/src/test/java/com/morality/backend/character/CharacterRoleIntegrationTest.java) |
+| M | [backend/src/test/java/com/morality/backend/character/CharacterServiceTest.java](../../backend/src/test/java/com/morality/backend/character/CharacterServiceTest.java) |
+| A | [backend/src/test/java/com/morality/backend/experience/ExperienceAlignmentIntegrationTest.java](../../backend/src/test/java/com/morality/backend/experience/ExperienceAlignmentIntegrationTest.java) |
+| A | [backend/src/test/java/com/morality/backend/experience/ExperienceMigrationTest.java](../../backend/src/test/java/com/morality/backend/experience/ExperienceMigrationTest.java) |
+| M | [backend/src/test/java/com/morality/backend/experience/ExperienceServiceTest.java](../../backend/src/test/java/com/morality/backend/experience/ExperienceServiceTest.java) |
+| A | [backend/src/test/java/com/morality/backend/media/MediaIntegrationTest.java](../../backend/src/test/java/com/morality/backend/media/MediaIntegrationTest.java) |
+| A | [backend/src/test/java/com/morality/backend/media/MediaServiceTest.java](../../backend/src/test/java/com/morality/backend/media/MediaServiceTest.java) |
+| A | [backend/src/test/java/com/morality/backend/media/MediaStorageTest.java](../../backend/src/test/java/com/morality/backend/media/MediaStorageTest.java) |
+| A | [backend/src/test/java/com/morality/backend/story/StoryBuilderIntegrationTest.java](../../backend/src/test/java/com/morality/backend/story/StoryBuilderIntegrationTest.java) |
+| A | [backend/src/test/java/com/morality/backend/storygraph/StoryGraphIntegrationTest.java](../../backend/src/test/java/com/morality/backend/storygraph/StoryGraphIntegrationTest.java) |
+| A | [backend/src/test/java/com/morality/backend/storygraph/StoryGraphValidatorTest.java](../../backend/src/test/java/com/morality/backend/storygraph/StoryGraphValidatorTest.java) |
+| M | [docker-compose.yml](../../docker-compose.yml) |
+| A | [docs/api/EXPERIENCE_API_CONTRACT.md](../../docs/api/EXPERIENCE_API_CONTRACT.md) |
+| A | [docs/api/STORY_BUILDER_API_CONTRACT.md](../../docs/api/STORY_BUILDER_API_CONTRACT.md) |
+| A | [docs/reports/PERSISTENT_STUDIO_REPORT.md](../../docs/reports/PERSISTENT_STUDIO_REPORT.md) |
+| A | [docs/reports/WAVE_2_COORDINATION_LOG.md](../../docs/reports/WAVE_2_COORDINATION_LOG.md) |
+| A | [docs/reports/WAVE_2_INTEGRATION_REPORT.md](../../docs/reports/WAVE_2_INTEGRATION_REPORT.md) |
+| A | [docs/reports/WAVE_2_TEST_REPORT.md](../../docs/reports/WAVE_2_TEST_REPORT.md) |
+| M | [frontend/angular.json](../../frontend/angular.json) |
+| A | [frontend/proxy.conf.json](../../frontend/proxy.conf.json) |
+| A | [frontend/src/app/app.auth.spec.ts](../../frontend/src/app/app.auth.spec.ts) |
+| M | [frontend/src/app/app.config.ts](../../frontend/src/app/app.config.ts) |
+| M | [frontend/src/app/app.routes.spec.ts](../../frontend/src/app/app.routes.spec.ts) |
+| M | [frontend/src/app/app.routes.ts](../../frontend/src/app/app.routes.ts) |
+| A | [frontend/src/app/core/auth/auth-navigation.spec.ts](../../frontend/src/app/core/auth/auth-navigation.spec.ts) |
+| A | [frontend/src/app/core/auth/auth-navigation.ts](../../frontend/src/app/core/auth/auth-navigation.ts) |
+| A | [frontend/src/app/core/auth/auth.config.ts](../../frontend/src/app/core/auth/auth.config.ts) |
+| A | [frontend/src/app/core/auth/auth.guard.spec.ts](../../frontend/src/app/core/auth/auth.guard.spec.ts) |
+| A | [frontend/src/app/core/auth/auth.guard.ts](../../frontend/src/app/core/auth/auth.guard.ts) |
+| A | [frontend/src/app/core/auth/auth.interceptor.spec.ts](../../frontend/src/app/core/auth/auth.interceptor.spec.ts) |
+| A | [frontend/src/app/core/auth/auth.interceptor.ts](../../frontend/src/app/core/auth/auth.interceptor.ts) |
+| A | [frontend/src/app/core/auth/auth.models.ts](../../frontend/src/app/core/auth/auth.models.ts) |
+| A | [frontend/src/app/core/auth/auth.service.spec.ts](../../frontend/src/app/core/auth/auth.service.spec.ts) |
+| A | [frontend/src/app/core/auth/auth.service.ts](../../frontend/src/app/core/auth/auth.service.ts) |
+| A | [frontend/src/app/features/auth/INTEGRATION.md](../../frontend/src/app/features/auth/INTEGRATION.md) |
+| A | [frontend/src/app/features/auth/auth-errors.ts](../../frontend/src/app/features/auth/auth-errors.ts) |
+| A | [frontend/src/app/features/auth/auth-page.css](../../frontend/src/app/features/auth/auth-page.css) |
+| A | [frontend/src/app/features/auth/auth-pages.spec.ts](../../frontend/src/app/features/auth/auth-pages.spec.ts) |
+| A | [frontend/src/app/features/auth/auth-validation.ts](../../frontend/src/app/features/auth/auth-validation.ts) |
+| A | [frontend/src/app/features/auth/login/login.html](../../frontend/src/app/features/auth/login/login.html) |
+| A | [frontend/src/app/features/auth/login/login.ts](../../frontend/src/app/features/auth/login/login.ts) |
+| A | [frontend/src/app/features/auth/register/register.html](../../frontend/src/app/features/auth/register/register.html) |
+| A | [frontend/src/app/features/auth/register/register.ts](../../frontend/src/app/features/auth/register/register.ts) |
+| M | [frontend/src/app/features/studio/HANDOFF.md](../../frontend/src/app/features/studio/HANDOFF.md) |
+| M | [frontend/src/app/features/studio/chapters/chapter-manager.html](../../frontend/src/app/features/studio/chapters/chapter-manager.html) |
+| M | [frontend/src/app/features/studio/chapters/chapter-manager.ts](../../frontend/src/app/features/studio/chapters/chapter-manager.ts) |
+| M | [frontend/src/app/features/studio/characters/character-manager.html](../../frontend/src/app/features/studio/characters/character-manager.html) |
+| M | [frontend/src/app/features/studio/characters/character-manager.ts](../../frontend/src/app/features/studio/characters/character-manager.ts) |
+| M | [frontend/src/app/features/studio/components/character-form.ts](../../frontend/src/app/features/studio/components/character-form.ts) |
+| A | [frontend/src/app/features/studio/components/confirm-dialog.ts](../../frontend/src/app/features/studio/components/confirm-dialog.ts) |
+| M | [frontend/src/app/features/studio/components/experience-card.ts](../../frontend/src/app/features/studio/components/experience-card.ts) |
+| M | [frontend/src/app/features/studio/components/experience-form.ts](../../frontend/src/app/features/studio/components/experience-form.ts) |
+| A | [frontend/src/app/features/studio/components/studio-deletion.spec.ts](../../frontend/src/app/features/studio/components/studio-deletion.spec.ts) |
+| M | [frontend/src/app/features/studio/components/studio-forms.spec.ts](../../frontend/src/app/features/studio/components/studio-forms.spec.ts) |
+| A | [frontend/src/app/features/studio/components/studio-http.spec.ts](../../frontend/src/app/features/studio/components/studio-http.spec.ts) |
+| M | [frontend/src/app/features/studio/dashboard/dashboard.spec.ts](../../frontend/src/app/features/studio/dashboard/dashboard.spec.ts) |
+| M | [frontend/src/app/features/studio/dashboard/dashboard.ts](../../frontend/src/app/features/studio/dashboard/dashboard.ts) |
+| M | [frontend/src/app/features/studio/models/studio.models.ts](../../frontend/src/app/features/studio/models/studio.models.ts) |
+| A | [frontend/src/app/features/studio/services/http-studio-data.spec.ts](../../frontend/src/app/features/studio/services/http-studio-data.spec.ts) |
+| A | [frontend/src/app/features/studio/services/http-studio-data.ts](../../frontend/src/app/features/studio/services/http-studio-data.ts) |
+| A | [frontend/src/app/features/studio/services/studio-data.ts](../../frontend/src/app/features/studio/services/studio-data.ts) |
+| A | [frontend/src/app/features/studio/services/studio-error.ts](../../frontend/src/app/features/studio/services/studio-error.ts) |
+| M | [frontend/src/app/features/studio/services/studio-workspace-state.ts](../../frontend/src/app/features/studio/services/studio-workspace-state.ts) |
+| R086 | [frontend/src/app/features/studio/services/testing/mock-studio-data.spec.ts](../../frontend/src/app/features/studio/services/testing/mock-studio-data.spec.ts) (from `frontend/src/app/features/studio/services/mock-studio-data.spec.ts`) |
+| R088 | [frontend/src/app/features/studio/services/testing/mock-studio-data.ts](../../frontend/src/app/features/studio/services/testing/mock-studio-data.ts) (from `frontend/src/app/features/studio/services/mock-studio-data.ts`) |
+| M | [frontend/src/app/features/studio/studio.routes.spec.ts](../../frontend/src/app/features/studio/studio.routes.spec.ts) |
+| M | [frontend/src/app/features/studio/workspace/experience-editor.ts](../../frontend/src/app/features/studio/workspace/experience-editor.ts) |
+| M | [frontend/src/app/features/studio/workspace/experience-workspace.html](../../frontend/src/app/features/studio/workspace/experience-workspace.html) |
+| M | [frontend/src/app/features/studio/workspace/experience-workspace.ts](../../frontend/src/app/features/studio/workspace/experience-workspace.ts) |
+| A | [frontend/src/app/layouts/studio-layout/studio-account.ts](../../frontend/src/app/layouts/studio-layout/studio-account.ts) |
+| M | [frontend/src/app/layouts/studio-layout/studio-layout.css](../../frontend/src/app/layouts/studio-layout/studio-layout.css) |
+| M | [frontend/src/app/layouts/studio-layout/studio-layout.html](../../frontend/src/app/layouts/studio-layout/studio-layout.html) |
+| M | [frontend/src/app/layouts/studio-layout/studio-layout.spec.ts](../../frontend/src/app/layouts/studio-layout/studio-layout.spec.ts) |
+| M | [frontend/src/app/layouts/studio-layout/studio-layout.ts](../../frontend/src/app/layouts/studio-layout/studio-layout.ts) |

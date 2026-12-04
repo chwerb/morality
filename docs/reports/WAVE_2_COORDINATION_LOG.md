@@ -2,6 +2,8 @@
 
 Date: 2026-12-04. Integration branch: `integration/wave-2`. Integration worktree: `morality-orchestrator`.
 
+**Latest status: READY WITH KNOWN LIMITATIONS.** All four deliveries were completed, reviewed and merged; Scene response-count wiring is implemented and verified. The initial audit/tasks below are historical context. The final closure section supersedes their uncommitted/blocked state descriptions.
+
 ## Decision and evidence boundary
 
 **BLOCKED: no Wave 2 source implementation is committed and ready to merge.** All four source branch tips and the initial integration baseline are `fcace16193aeeb187861b0af03fac31ed578d481`. Each source comparison with the initial integration baseline returned `0 0` ahead/behind. Their feature implementations are present only as uncommitted or untracked source-worktree changes. Those changes were inspected read-only, not copied, staged, committed or merged by the coordinator. A branch tip equal to the baseline is not evidence that the requested feature is already implemented or merged.
@@ -125,7 +127,7 @@ These are potential semantic or textual conflicts in uncommitted drafts. **No me
 - Do not control the existing shared browser/backend stack as if it represented this integration worktree. Tie runtime evidence to the tested source/commit and use dedicated data.
 - Inspect every committed diff and overlap before merging, then validate each stable increment. Never blanket-select incoming/current conflict sides.
 
-### Coordinator-owned follow-up — real Scene counts (OPEN)
+### Coordinator-owned follow-up — real Scene counts (CLOSED: `cf5f3db`)
 
 **Prerequisites:** reviewed, committed API alignment and story-builder implementations must both be merged into `integration/wave-2`. Standalone alignment retains its documented unknown (`null`) counts until then. No source branch modification is requested, and merging either or both branches does not close this task.
 
@@ -159,3 +161,23 @@ No actual Wave 2 merges have occurred. Retain the provisional dependency order u
 Before **each** merge: clean integration tree, immutable source SHA, completed handoff, relevant checks, ancestry/already-integrated review and scoped diff review. After **each** merge: individual conflict inspection, shared-file review, relevant build/test execution, resulting-diff/security review and evidence entry. Stop a blocked dependency chain instead of merging unfinished work.
 
 Final acceptance additionally requires a complete isolated full-stack run: registration/login, protected Studio, persistent experience/chapter/character CRUD, atomic reorder, reload persistence, ownership failures, graph/media endpoints, Swagger, Compose build/health/communication/logs and data retention. Until these gates are met, the correct Wave 2 verdict remains **BLOCKED**, regardless of the independent Compose correction.
+
+## Final delivery and task closure
+
+All above integration gates have now been executed for the delivered Wave 2 scope. Earlier BLOCKED statements describe the initial audit, not the final state.
+
+| Owner | Final immutable delivery | Resolution |
+| --- | --- | --- |
+| Agent 2 | `38733d33579fa1e58e0de59fd8956605c0f6ea79` | Clean completed alignment merged first; fresh exact-source and post-merge Maven151 PASS; manual SQL preservation/repeatability and final PostgreSQL validation PASS |
+| Agent 1 | `5f235ea344a54c4f2acbf31dbeb8c8c81d5b3a06` | Canonical auth merged second; post-merge build127tests/TypeScript PASS; final live UI auth/guard checks PASS |
+| Agent 4 | `b187a107ee4d76e5361808e778cebe8a43692d8b` | Builder merged third while Studio finalized independently; combined backend197 PASS; all properties retained |
+| Coordinator | `cf5f3db1d27d5035807cf81f475f9f3b426c199f` | Real Scene counts implemented across every mapping, Swagger/contracts updated; full backend198 PASS plus actual PostgreSQL count create/move/delete/isolation checks |
+| Agent 3 | `7286816dbf4b43e50b3450aa0da4adf68642711d` | Canonical auth verified as ancestor; Studio-only delivery merged last; final build164tests/TypeScript and production browser persistent CRUD/reorder/refresh/deletes PASS |
+
+No textual merge conflicts occurred. Shared application properties were auto-merged and inspected individually; strict JSON settings, multipart/storage configuration and existing Swagger settings all survive. No duplicate auth implementation was introduced. Production Studio resolves only HTTP; fixtures remain test-only. Independent source branches were not modified by integration.
+
+Final combined verification: 198 backend tests, 164 Angular tests, both image builds, 51 PostgreSQL/API assertions, 26 browser assertions with zero console/runtime errors, eight full-stack restart assertions and transactional SQL repeatability/preservation. See [test report](./WAVE_2_TEST_REPORT.md) for commands and scope. Standalone source PostgreSQL failures caused by missing compiled resources were not counted as passes; fresh normal-lifecycle and combined PostgreSQL checks resolved the integration concern.
+
+Final owner handoffs confirm both published exact SHAs above and clean/synchronized trees. Agent 2 additionally reports 22 targeted PostgreSQL tests passing after resolving generated-resource interference in an isolated source snapshot. That latest author result resolves its earlier environment-run concern; it is kept distinct from integration's own executed PostgreSQL/API checks. Agent 3 confirms no duplicate core/auth/routes/providers/shell diff and the separate finalized alignment dependency. The coordinator implemented and verified the count follow-up on integration only; the independent source contract's pending-wiring statement remains historically correct for that source commit.
+
+**Remaining coordination:** no unfinished agent task or mandatory count wiring remains. Review/publish authorization and target-environment rollout remain with the user: back up database/media, apply reviewed manual SQL, review Hibernate additive story-table updates, provision stable private credentials, and coordinate fixed deployment ports/names. Public fixtures, sessions/publication/versioning, Angular story/media editing, orphan cleanup, health-aware container startup and broad load/accessibility testing remain explicitly separate limitations/work. Own audit containers are stopped and volumes retained; no integration push/main merge occurred.
