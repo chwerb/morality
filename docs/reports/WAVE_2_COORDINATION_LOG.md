@@ -1,0 +1,135 @@
+# Wave 2 coordination log
+
+Date: 2026-12-04. Integration branch: `integration/wave-2`. Integration worktree: `morality-orchestrator`.
+
+## Decision and evidence boundary
+
+**BLOCKED: no Wave 2 source implementation is committed and ready to merge.** All four source branch tips and the initial integration baseline are `fcace16193aeeb187861b0af03fac31ed578d481`. Each source comparison with the initial integration baseline returned `0 0` ahead/behind. Their feature implementations are present only as uncommitted or untracked source-worktree changes. Those changes were inspected read-only, not copied, staged, committed or merged by the coordinator. A branch tip equal to the baseline is not evidence that the requested feature is already implemented or merged.
+
+The prior frontend integration is already in this baseline. See the historical [frontend integration report](./FRONTEND_INTEGRATION_REPORT.md), [Studio handoff](../../frontend/src/app/features/studio/HANDOFF.md), [public handoff](../../frontend/src/app/features/experiences/INTEGRATION.md) and [authentication contract](../../backend/AUTHENTICATION.md). Historical test claims do not establish the current Wave 2 state.
+
+Session discovery is supported in this environment: the lead coordinator used `list_sessions` and inspected source-session context. No messages were sent to the independent development sessions, and no permission to modify their branches was assumed. The persistent-Studio and story-builder source sessions were reported in error states, not completed handoffs. Authentication context contained a historical 127-test claim; it is not fresh integration validation or proof of a committed deliverable. Source authors must supply completed, reproducible handoffs before integration.
+
+The coordinator is making only an independent deployment correction: required JWT environment pass-through and associated setup documentation. That correction does not import any agent implementation or unblock the Wave 2 merge gate by itself. Actual executed checks belong in the [test report](./WAVE_2_TEST_REPORT.md).
+
+## Dependency and overlap map
+
+| Producer | Consumer / dependency | Observed draft evidence | Integration consequence |
+| --- | --- | --- | --- |
+| Agent 2: API alignment | Agent 3: persistent Studio | Draft flat Experience/Chapter/Character DTOs, metadata, uppercase narrative roles, atomic chapter reorder | Integrate the finalized backend contract before the HTTP adapter. |
+| Agent 1: authentication UI | Agent 3: authenticated Studio | Draft auth service, guards, interceptor, route/provider/layout wiring | Integrate auth before the persistent adapter; verify one canonical registration of guards/interceptor. |
+| Agents 1 and 3 | Shared frontend files | Both live worktrees change root routes, route tests, application providers, Angular proxy configuration and Studio layout; persistent Studio contains a copied auth draft | Establish identical-source provenance; do not blindly accept either complete side or duplicate auth services. |
+| Agent 2 and Agent 4 | Shared backend properties | Alignment adds strict numeric/enum parsing; builder changes multipart allowance and media root | Preserve both independent behaviors when the committed diffs arrive. |
+| Agent 4: story builder | Alignment DTOs and Studio totals | Draft scenes exist, while alignment Experience/Chapter scene counts remain null pending Scene implementation | Derive real database counts after builder integration; never invent zero or persist client counts. |
+| Agent 4: persistent media | Compose/storage configuration | Metadata stored in PostgreSQL; bytes under configurable storage root | Keep container storage root aligned with the existing persistent media mount. |
+| Existing backend auth | All protected features and deployment | Requires environment-supplied signing secret; Compose initially omitted it | Required secret pass-through is a prerequisite for deployed verification. |
+
+### Shared paths requiring individual review
+
+- [Root routes](../../frontend/src/app/app.routes.ts), [route tests](../../frontend/src/app/app.routes.spec.ts), [application providers](../../frontend/src/app/app.config.ts) and [Angular configuration](../../frontend/angular.json).
+- [Studio layout](../../frontend/src/app/layouts/studio-layout/), including its component, template, styles and tests.
+- [Backend properties](../../backend/src/main/resources/application.properties), [Compose](../../docker-compose.yml) and frontend-to-backend proxy behavior.
+- Experience/Chapter response mapping and repository counts after Scene persistence lands; constructor/test changes must be reviewed alongside service changes.
+
+These are potential semantic or textual conflicts in uncommitted drafts. **No merge conflict occurred because no Wave 2 merge was attempted.**
+
+## Contract decisions to preserve
+
+1. **Authentication:** public `POST /api/auth/register` and `POST /api/auth/login`; protected `GET /api/auth/me`. Responses contain `accessToken`, `tokenType`, `expiresIn` and `user`; protected requests use `Authorization: Bearer …`. Derive ownership from the authenticated backend identity, never a submitted owner ID. Do not add an invented refresh endpoint or cookie authentication.
+2. **Management paths:** the draft alignment contract uses `/api/experiences`, not the historical Studio proposal `/api/studio/experiences`. IDs are UUIDs. Collection responses are flat arrays; detail responses are individual DTOs, not complete Studio aggregates. The HTTP adapter must assemble and refetch the workspace without fabricating data.
+3. **Metadata/lifecycle:** summary, theme and estimated minutes can be null for legacy records. Status/character-role enums are uppercase at the HTTP boundary. Draft metadata updates do not publish; publication controls remain unavailable. Preserve documented null-versus-omitted update semantics.
+4. **Chapter reorder:** one `PUT /api/experiences/{experienceId}/chapters/reorder` request with `{ "chapterIds": [...] }`, containing each current chapter once. Do not emulate atomic ordering with multiple chapter-update requests. Reload on stale membership/conflict without hiding the failure.
+5. **Nested boundaries:** every scene chapter, connection, choice destination, character and media reference must belong to the route Experience. Child IDs must also belong to the requested scene. Backend ownership remains authoritative even when Angular guards pass.
+6. **Errors:** auth/security uses JSON `ApiError` (`status`, `code`, `message`, `fieldErrors`); management/story business errors use `application/problem+json` ProblemDetail (`status`, `detail`, optional `fieldErrors`). Normalize both in the adapter using status and safe messages; do not parse SQL/exception text. Graph `ready: false` is a successful validation response, not an HTTP transport failure.
+7. **Media:** protected content URLs require bearer-authenticated Blob requests followed by managed object URLs; bare image `src` requests do not receive an HttpClient interceptor header. Revoke object URLs on replacement/destruction. Keep multipart boundaries browser-generated. Preserve upload validation, ownership, reference protection and rollback/commit-aware cleanup.
+8. **Scene counts:** null means unknown before Scene integration, not zero or safe-to-delete. After builder integration, count real scenes by Experience and Chapter, with ownership-scoped responses and create/move/delete regression checks.
+
+## Corrective tasks and acceptance gates
+
+### Agent 1 — `feature/auth-ui`
+
+**State:** branch tip equals baseline; authentication UI implementation remains uncommitted. Historical test context is not a completed source handoff.
+
+**Affected areas:** authentication feature, core auth state/guard/interceptor, root routes/providers/tests, proxy configuration, Studio layout/account actions.
+
+**Required work:**
+
+- Finalize and commit only the intended auth implementation and its handoff; provide exact commit SHA and clean source status.
+- Verify request/response fields and endpoint names against the existing backend authentication contract. Expiry handling must agree with the backend JWT `exp` / response `expiresIn`, not a hardcoded lifetime; do not invent a refresh or server logout endpoint.
+- Attach bearer tokens only to intended backend API requests; prove unrelated origins do not receive the token. Session expiry/401 handling must clear stale identity and preserve safe intended return navigation without loops or open redirects.
+- Protect all Studio child routes; leave public routes usable. Keep backend authorization unchanged.
+- Coordinate the shared-file/auth-copy overlap with Agent 3 so integration retains one canonical implementation.
+
+**Required evidence:** production build/template compilation; auth service/component/interceptor/guard and real-router tests; actual registration/login/me and unauthorized Studio browser checks; error and session-expiry behavior. Report PASS/FAIL/BLOCKED/NOT TESTED honestly with commands.
+
+### Agent 2 — `feature/api-alignment`
+
+**State:** branch tip equals baseline; backend implementation, SQL and draft Experience API contract remain uncommitted/untracked.
+
+**Affected areas:** Experience metadata/entity/DTO/service; Character role/entity/DTO/service; Chapter reorder/controller/service/repository; scoped exception advice; backend properties; migration and behavioral tests; draft `docs/api/EXPERIENCE_API_CONTRACT.md` in its source worktree.
+
+**Required work:**
+
+- Finalize and commit the complete backend contract, implementation, manual migration and tests; provide exact SHA and clean status.
+- Preserve existing title/description API compatibility, documented nullable metadata and immutable ownership. Reject unsupported publishing rather than silently claiming success.
+- Persist narrative roles as text; retain explicit legacy defaults and uppercase DTO values. Character role is not the account's WRITER authorization role.
+- Keep reorder validation, temporary/final position writes and rollback in one transaction, with all chapter writes taking the same parent lock. Reject omissions, duplicates and foreign IDs without partial mutation.
+- Document/manual-test the additive SQL rollout; no migration runner currently executes it automatically. Never reset persistent volumes.
+- Agree with Agent 4 how actual scene counts will be exposed after Scene integration; do not store synthetic counters.
+
+**Required evidence:** Maven build/tests; authentication/ownership, malformed input, metadata compatibility, character-role and reorder success/failure/rollback tests; manual migration preservation/repeatability on a dedicated PostgreSQL test database; Swagger operation/schema checks. H2 tests must not be described as PostgreSQL validation.
+
+### Agent 3 — `feature/persistent-studio`
+
+**State:** branch tip equals baseline; substantial uncommitted adapter/UI work and copied auth draft; source-session context is error, not completed.
+
+**Affected areas:** Studio repository token/HTTP implementation/models/error adapter; dashboard/workspace/chapter/character pages/forms/tests; shared routes/providers/proxy/layout/auth files.
+
+**Required work:**
+
+- Complete the interrupted/error-state work and produce a scoped, committed handoff with exact SHA and clean status.
+- Resolve auth-copy provenance with Agent 1 before committing: document identical imports or remove duplicate source responsibility without losing either implementation. Do not create two auth stores, guards or interceptors.
+- Use the finalized `/api/experiences` contract; map uppercase enums, nullable metadata, flat responses and `204` deletions. Assemble aggregate pages from actual responses; refetch after nested writes where needed.
+- Remove production mock fallback. Surface real backend failures through safe retry/error states while preserving unsaved input; test both ApiError and ProblemDetail.
+- Use the single atomic chapter-reorder endpoint; do not simulate ordering via multiple writes. Refresh/reconcile on 400 stale membership or 409 conflict.
+- Keep unknown scene totals truthful and rely on backend reference checks for deletion. Do not infer safe deletion from null totals.
+
+**Required evidence:** production build, unit/HTTP adapter/component/router checks; browser registration/login followed by real CRUD/reorder; reload persistence; two-writer ownership failures; backend-error display and no-fallback tests. Use dedicated records and record exact commands.
+
+### Agent 4 — `feature/story-builder-api`
+
+**State:** branch tip equals baseline; untracked story/storygraph/media implementation, tests and draft contract; source-session context is error, not completed.
+
+**Affected areas:** Scene/SceneBlock/Choice entities/DTOs/controllers/services/repositories; graph configuration/validator; media metadata/storage/controller; backend properties; draft `docs/api/STORY_BUILDER_API_CONTRACT.md` in its source worktree.
+
+**Required work:**
+
+- Complete the interrupted/error-state work and commit a reproducible handoff, including contract and actual test evidence.
+- Preserve ownership-first gates and same-experience/same-parent reference checks across all routes. Validate safe drafts separately from readiness; cycles and incomplete drafts must remain supported where documented.
+- Keep block/choice ordering atomic with scene locks and unique constraints. Preserve references on deletion conflicts and retain database/file compensation behavior.
+- Preserve appearance allowlisting, plain-text content handling, image signature/dimension/size checks and generated storage keys. Do not enable arbitrary HTML/CSS or untrusted SVG uploads.
+- Retain the media root and multipart overhead allowance while integrating Agent 2's strict number/enum parsing settings.
+- Verify schema additions and dependency deletion behavior with existing Chapter/Character APIs. Agree truthful Scene counts with Agent 2; update contract documentation once implemented.
+- Document persistent media backup/restore and current orphan-cleanup limitations; no volume deletion or unrelated deployment redesign.
+
+**Required evidence:** Maven build and unit/integration suites covering scene/block/choice CRUD, atomic order failures, auth/ownership, cross-experience references, graph validation, deletion dependencies, media persistence/cleanup/upload rejection and Swagger. Execute dedicated PostgreSQL/container checks separately from H2.
+
+### Coordinator — independent deployment and integration gates
+
+- Correct required JWT pass-through only; keep keys external, fail closed when absent, and document stable secret provisioning. Do not commit a generated key.
+- Preserve existing PostgreSQL/media volumes. Fixed container names/ports mean the normal Compose stack is not safe for concurrent independent runs; use a reviewed isolated project/override or coordinate exclusive runtime ownership first.
+- Do not control the existing shared browser/backend stack as if it represented this integration worktree. Tie runtime evidence to the tested source/commit and use dedicated data.
+- Inspect every committed diff and overlap before merging, then validate each stable increment. Never blanket-select incoming/current conflict sides.
+
+## Proposed integration sequence
+
+No actual Wave 2 merges have occurred. Retain the provisional dependency order unless committed evidence requires a change:
+
+1. `feature/api-alignment` — approved committed backend contract, migration and tests.
+2. `feature/auth-ui` — canonical auth service/guard/interceptor and shared wiring.
+3. `feature/persistent-studio` — adapter matches steps 1–2; copied/shared code reconciled.
+4. `feature/story-builder-api` — graph/media APIs, properties reconciliation and real scene-count glue.
+
+Before **each** merge: clean integration tree, immutable source SHA, completed handoff, relevant checks, ancestry/already-integrated review and scoped diff review. After **each** merge: individual conflict inspection, shared-file review, relevant build/test execution, resulting-diff/security review and evidence entry. Stop a blocked dependency chain instead of merging unfinished work.
+
+Final acceptance additionally requires a complete isolated full-stack run: registration/login, protected Studio, persistent experience/chapter/character CRUD, atomic reorder, reload persistence, ownership failures, graph/media endpoints, Swagger, Compose build/health/communication/logs and data retention. Until these gates are met, the correct Wave 2 verdict remains **BLOCKED**, regardless of the independent Compose correction.
