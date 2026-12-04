@@ -75,9 +75,11 @@ These are potential semantic or textual conflicts in uncommitted drafts. **No me
 - Persist narrative roles as text; retain explicit legacy defaults and uppercase DTO values. Character role is not the account's WRITER authorization role.
 - Keep reorder validation, temporary/final position writes and rollback in one transaction, with all chapter writes taking the same parent lock. Reject omissions, duplicates and foreign IDs without partial mutation.
 - Document/manual-test the additive SQL rollout; no migration runner currently executes it automatically. Never reset persistent volumes.
-- Agree with Agent 4 how actual scene counts will be exposed after Scene integration; do not store synthetic counters.
+- Keep standalone alignment scene counts documented as `null` until Scene persistence is integrated. The coordinator owns the cross-branch wiring described below; do not store synthetic counters or treat branch merge alone as implementation.
 
 **Required evidence:** Maven build/tests; authentication/ownership, malformed input, metadata compatibility, character-role and reorder success/failure/rollback tests; manual migration preservation/repeatability on a dedicated PostgreSQL test database; Swagger operation/schema checks. H2 tests must not be described as PostgreSQL validation.
+
+**Finalization update (author-reported, not rerun by integration):** Agent 2 reports the full backend suite passing again with 151 tests; PostgreSQL verification is being rerun. Exact committed SHA and final commands/results are pending. The author reports that the contract explicitly records the pending cross-branch Scene count dependency. Local alignment and builder branch tips remain at the initial baseline in this follow-up check.
 
 ### Agent 3 — `feature/persistent-studio`
 
@@ -122,6 +124,28 @@ These are potential semantic or textual conflicts in uncommitted drafts. **No me
 - Preserve existing PostgreSQL/media volumes. Fixed container names/ports mean the normal Compose stack is not safe for concurrent independent runs; use a reviewed isolated project/override or coordinate exclusive runtime ownership first.
 - Do not control the existing shared browser/backend stack as if it represented this integration worktree. Tie runtime evidence to the tested source/commit and use dedicated data.
 - Inspect every committed diff and overlap before merging, then validate each stable increment. Never blanket-select incoming/current conflict sides.
+
+### Coordinator-owned follow-up — real Scene counts (OPEN)
+
+**Prerequisites:** reviewed, committed API alignment and story-builder implementations must both be merged into `integration/wave-2`. Standalone alignment retains its documented unknown (`null`) counts until then. No source branch modification is requested, and merging either or both branches does not close this task.
+
+**Confirmed interface:** the inspected builder draft provides `com.morality.backend.story.SceneRepository.countByChapter_Id(UUID)` and `countByChapter_Experience_Id(UUID)`, both returning `long`. The relationship is `scenes.chapter_id -> chapters.experience_id`; count actual Scene rows through these links, not a nonexistent direct Scene experience field.
+
+**Affected files once dependencies are integrated:**
+
+- `backend/src/main/java/com/morality/backend/experience/ExperienceService.java` and `ExperienceResponse.java`.
+- `backend/src/main/java/com/morality/backend/chapter/ChapterService.java` and `ChapterResponse.java`.
+- Service constructor/unit-test fixtures and integration tests covering the affected response mappings.
+- `docs/api/EXPERIENCE_API_CONTRACT.md` and story-builder contract/count documentation as needed.
+
+**Implementation acceptance:**
+
+1. Inject SceneRepository into ExperienceService and ChapterService using the existing constructor-injection pattern. Keep ownership-first service gates and parent-scoped child lookup unchanged.
+2. Centralize each service's response mapping so Experience list/get/create/update and Chapter list/get/create/update/reorder all supply the corresponding database-derived count instead of the alignment mapper's null placeholder. Review every `ExperienceResponse.from` / `ChapterResponse.from` call site, including reorder responses. Do not add a fake body to `204` deletion responses.
+3. Return numeric `0` for a verified empty set once the dependency is present. Do not add stored count columns, cached client estimates, synthetic zero fallback or a public count endpoint.
+4. Update the finalized contract to distinguish standalone alignment's historical unknown counts from the combined API's implemented counts. Mark this task complete only after code and verification, not after a merge.
+
+**Required tests:** create an empty experience/chapter and assert zero; create/delete scenes and assert the experience total and correct chapter total change; move a scene between owned chapters if the finalized API supports it and verify both chapter counts while the experience total is conserved. Exercise every affected response route, including chapter reorder and metadata updates, without changing counts accidentally. Use two experiences and two writers to prove unrelated records are excluded, non-owner requests remain denied and wrong-parent child routes remain rejected. Run the integrated Maven suite and dedicated PostgreSQL checks; record actual commands/results and any unsupported move behavior. Review constructor/test updates without weakening existing assertions.
 
 ## Proposed integration sequence
 
