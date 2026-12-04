@@ -29,7 +29,7 @@ import java.util.UUID;
 @Tag(name = "Characters", description = "Characters belonging to a writer-owned experience")
 @SecurityRequirement(name = "bearerAuth")
 @ApiResponses({
-        @ApiResponse(responseCode = "400", description = "Invalid request body or UUID", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid request body, role (PROTAGONIST, SUPPORTING, ANTAGONIST only), or UUID", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class))),
         @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),
         @ApiResponse(responseCode = "403", description = "The parent experience belongs to another writer", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),
         @ApiResponse(responseCode = "404", description = "Experience or character not found in the requested experience", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -43,21 +43,21 @@ public class CharacterController {
     }
 
     @GetMapping
-    @Operation(summary = "List an experience's characters", description = "Returns characters ordered by name, then ID, after checking experience ownership.")
+    @Operation(summary = "List an experience's characters", description = "Returns character metadata including persisted narrative role, ordered by name then ID, after checking experience ownership.")
     @ApiResponse(responseCode = "200", description = "Characters, possibly empty")
     public List<CharacterResponse> list(@PathVariable UUID experienceId) {
         return characters.list(experienceId);
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get a character in an experience I own")
+    @Operation(summary = "Get a character in an experience I own", description = "Returns character metadata including persisted narrative role.")
     @ApiResponse(responseCode = "200", description = "Character metadata")
     public CharacterResponse get(@PathVariable UUID experienceId, @PathVariable UUID id) {
         return characters.get(experienceId, id);
     }
 
     @PostMapping
-    @Operation(summary = "Create a character", description = "The parent experience is taken from the route and must belong to the authenticated writer.")
+    @Operation(summary = "Create a character", description = "The parent experience is taken from the route and must belong to the authenticated writer. Role is PROTAGONIST, SUPPORTING or ANTAGONIST; omitted/null defaults to SUPPORTING for legacy clients.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Character created; Location identifies the resource"),
             @ApiResponse(responseCode = "409", description = "Parent changed concurrently", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -70,7 +70,7 @@ public class CharacterController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Replace character metadata", description = "Replaces name and description. Cannot move the character to another experience.")
+    @Operation(summary = "Replace character metadata", description = "Replaces name and description. Updates role when supplied; omitted/null role preserves its current value for legacy clients. Cannot move the character to another experience.")
     @ApiResponse(responseCode = "200", description = "Character updated")
     public CharacterResponse update(@PathVariable UUID experienceId, @PathVariable UUID id,
                                     @Valid @RequestBody CharacterRequest request) {

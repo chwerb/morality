@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -58,6 +59,43 @@ class CharacterServiceTest {
         assertThat(response.id()).isEqualTo(characterId);
         assertThat(response.experienceId()).isEqualTo(experienceId);
         assertThat(response.name()).isEqualTo("Mira");
+        assertThat(response.role()).isEqualTo(CharacterRole.SUPPORTING);
+    }
+
+    @ParameterizedTest
+    @EnumSource(CharacterRole.class)
+    void createPersistsEachStudioNarrativeRole(CharacterRole role) {
+        when(experiences.requireOwnedExperience(experienceId)).thenReturn(experience);
+        when(characters.saveAndFlush(any(Character.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CharacterResponse response = service.create(experienceId, new CharacterRequest("Mira", null, role));
+
+        assertThat(response.role()).isEqualTo(role);
+    }
+
+    @Test
+    void legacyUpdatePreservesPreviouslySelectedRole() {
+        Character character = new Character(experience, "Original", null, CharacterRole.PROTAGONIST);
+        when(characters.findByIdAndExperience_Id(characterId, experienceId)).thenReturn(Optional.of(character));
+        when(characters.saveAndFlush(character)).thenReturn(character);
+
+        CharacterResponse response = service.update(experienceId, characterId, request);
+
+        assertThat(response.role()).isEqualTo(CharacterRole.PROTAGONIST);
+        assertThat(response.name()).isEqualTo("Mira");
+    }
+
+    @Test
+    void updateChangesRoleWhenExplicitlySupplied() {
+        Character character = character();
+        when(characters.findByIdAndExperience_Id(characterId, experienceId)).thenReturn(Optional.of(character));
+        when(characters.saveAndFlush(character)).thenReturn(character);
+
+        CharacterResponse response = service.update(experienceId, characterId,
+                new CharacterRequest("Mira", "Description", CharacterRole.ANTAGONIST));
+
+        assertThat(response.role()).isEqualTo(CharacterRole.ANTAGONIST);
+        assertThat(character.getRole()).isEqualTo(CharacterRole.ANTAGONIST);
     }
 
     @Test

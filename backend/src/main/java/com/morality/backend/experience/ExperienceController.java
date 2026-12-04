@@ -42,14 +42,14 @@ public class ExperienceController {
     }
 
     @GetMapping
-    @Operation(summary = "List my experiences", description = "Returns only the current writer's experiences, most recently updated first.")
+    @Operation(summary = "List my experiences", description = "Returns only the current writer's experiences, most recently updated first. Includes persistent metadata, lifecycle, real chapter/character counts, and null sceneCount until scene records exist. Not a public catalogue.")
     @ApiResponse(responseCode = "200", description = "Writer's experiences, possibly empty")
     public List<ExperienceResponse> list() {
         return experiences.list();
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get an experience I own")
+    @Operation(summary = "Get an experience I own", description = "Returns flat metadata with real chapter/character counts. Fetch chapters and characters from their nested endpoints. Unknown legacy metadata and unavailable sceneCount are null.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Experience metadata"),
             @ApiResponse(responseCode = "404", description = "Experience not found", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -59,17 +59,19 @@ public class ExperienceController {
     }
 
     @PostMapping
-    @Operation(summary = "Create an experience", description = "Assigns ownership to the authenticated writer. The request cannot assign an owner.")
+    @Operation(summary = "Create an experience", description = "Assigns ownership to the authenticated writer and status DRAFT. Optional summary, theme and estimatedMinutes are persisted. PUBLISHED is rejected: no publishing workflow is implemented.")
     @ApiResponse(responseCode = "201", description = "Experience created; Location identifies the resource")
+    @ApiResponse(responseCode = "409", description = "Publishing requested but not available", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     public ResponseEntity<ExperienceResponse> create(@Valid @RequestBody ExperienceRequest request) {
         ExperienceResponse response = experiences.create(request);
         return ResponseEntity.created(URI.create("/api/experiences/" + response.id())).body(response);
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Replace experience metadata", description = "Replaces title and description; ownership cannot be changed.")
+    @Operation(summary = "Replace experience metadata", description = "Replaces title and description. Null/omitted summary, theme and estimatedMinutes preserve existing values for legacy compatibility. Ownership and lifecycle cannot be changed. PUBLISHED is rejected; DRAFT is only a compatibility assertion and never demotes published content.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Experience updated"),
+            @ApiResponse(responseCode = "409", description = "Publishing requested but not available", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "Experience not found", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     })
     public ExperienceResponse update(@PathVariable UUID id, @Valid @RequestBody ExperienceRequest request) {

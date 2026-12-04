@@ -31,24 +31,28 @@ public class ExperienceService {
 
     public List<ExperienceResponse> list() {
         return experiences.findAllByOwner_IdOrderByUpdatedAtDescIdAsc(currentUser.requireUserId())
-                .stream().map(ExperienceResponse::from).toList();
+                .stream().map(this::response).toList();
     }
 
     public ExperienceResponse get(UUID id) {
-        return ExperienceResponse.from(requireOwnedExperience(id));
+        return response(requireOwnedExperience(id));
     }
 
     @Transactional
     public ExperienceResponse create(ExperienceRequest request) {
+        rejectPublishing(request);
         Experience experience = new Experience(request.title().strip(), request.description(), currentUser.requireUser());
-        return ExperienceResponse.from(experiences.saveAndFlush(experience));
+        experience.updateMetadata(request.summary(), request.theme(), request.estimatedMinutes());
+        return response(experiences.saveAndFlush(experience));
     }
 
     @Transactional
     public ExperienceResponse update(UUID id, ExperienceRequest request) {
         Experience experience = requireOwnedExperience(id);
+        rejectPublishing(request);
         experience.updateDetails(request.title().strip(), request.description());
-        return ExperienceResponse.from(experiences.saveAndFlush(experience));
+        experience.updateMetadata(request.summary(), request.theme(), request.estimatedMinutes());
+        return response(experiences.saveAndFlush(experience));
     }
 
     @Transactional
@@ -67,9 +71,34 @@ public class ExperienceService {
         UUID userId = currentUser.requireUserId();
         Experience experience = experiences.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Experience not found"));
+        return requireOwner(experience, userId);
+    }
+
+    /** All chapter writes lock the same parent row before reading or changing its chapter set. */
+    @Transactional
+    public Experience requireOwnedExperienceForUpdate(UUID id) {
+        UUID userId = currentUser.requireUserId();
+        Experience experience = experiences.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Experience not found"));
+        return requireOwner(experience, userId);
+    }
+
+    private Experience requireOwner(Experience experience, UUID userId) {
         if (!experience.getOwner().getId().equals(userId)) {
             throw new AccessDeniedException("You do not own this experience");
         }
         return experience;
+    }
+
+    private ExperienceResponse response(Experience experience) {
+        return ExperienceResponse.from(experience, chapters.countByExperience_Id(experience.getId()),
+                characters.countByExperience_Id(experience.getId()));
+    }
+
+    private void rejectPublishing(ExperienceRequest request) {
+        if (request.status() == ExperienceStatus.PUBLISHED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Publishing is not available; experience metadata cannot change publication status");
+        }
     }
 }

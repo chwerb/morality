@@ -3,6 +3,7 @@ package com.morality.backend.experience;
 import com.morality.backend.chapter.ChapterController;
 import com.morality.backend.character.CharacterController;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -43,5 +44,11 @@ public class ExperienceApiExceptionHandler {
     public ProblemDetail handleConstraintConflict(DataIntegrityViolationException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
                 "The change conflicts with existing content. Check chapter positions and dependent records.");
+    }
+
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ProblemDetail handleConcurrentWrite(PessimisticLockingFailureException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "The experience is being modified concurrently. Reload and retry the operation.");
     }
 }
