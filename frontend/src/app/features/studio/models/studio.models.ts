@@ -19,7 +19,7 @@ export interface ChapterInput {
 export interface Chapter extends ChapterInput {
   id: string;
   position: number;
-  sceneCount: number;
+  sceneCount: number | null;
 }
 
 export interface CharacterInput {
@@ -28,17 +28,19 @@ export interface CharacterInput {
   description: string;
 }
 
-export interface StudioCharacter extends CharacterInput {
+export interface StudioCharacter extends Omit<CharacterInput, 'role'> {
   id: string;
+  role: CharacterRole | null;
 }
 
-export interface ExperienceSummary extends ExperienceInput {
+export interface ExperienceSummary extends Omit<ExperienceInput, 'estimatedMinutes'> {
   id: string;
   status: ExperienceStatus;
   updatedAt: string;
   chapterCount: number;
   characterCount: number;
-  sceneCount: number;
+  sceneCount: number | null;
+  estimatedMinutes: number | null;
 }
 
 export interface StudioExperience extends ExperienceSummary {
@@ -46,12 +48,13 @@ export interface StudioExperience extends ExperienceSummary {
   characters: StudioCharacter[];
 }
 
-/** Replace the mock through STUDIO_DATA when the coordinator approves the API. */
+/** The UI consumes aggregates; the HTTP adapter composes the resource endpoints. */
 export interface StudioRepository {
   listExperiences(): Observable<ExperienceSummary[]>;
   getExperience(id: string): Observable<StudioExperience>;
   createExperience(input: ExperienceInput): Observable<StudioExperience>;
   updateExperience(id: string, input: ExperienceInput): Observable<StudioExperience>;
+  deleteExperience(id: string): Observable<void>;
   createChapter(experienceId: string, input: ChapterInput): Observable<StudioExperience>;
   updateChapter(
     experienceId: string,
@@ -66,4 +69,5 @@ export interface StudioRepository {
     characterId: string,
     input: CharacterInput,
   ): Observable<StudioExperience>;
+  deleteCharacter(experienceId: string, characterId: string): Observable<StudioExperience>;
 }

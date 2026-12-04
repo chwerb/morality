@@ -63,6 +63,52 @@ describe('Studio reactive forms', () => {
     }
   });
 
+  it('requires the writer to supply missing legacy metadata instead of inventing a duration', () => {
+    const fixture = TestBed.createComponent(ExperienceForm);
+    fixture.componentRef.setInput('value', {
+      title: 'An existing story',
+      summary: '',
+      description: 'A previously saved description.',
+      theme: '',
+      estimatedMinutes: null,
+    });
+    fixture.detectChanges();
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+    fixture.componentInstance.submit();
+    expect(fixture.componentInstance.form.controls.estimatedMinutes.value).toBeNull();
+    expect(saved).not.toHaveBeenCalled();
+    fixture.componentInstance.form.patchValue({
+      summary: 'A writer supplied introduction.',
+      theme: 'Care and responsibility',
+      estimatedMinutes: 15,
+    });
+    fixture.componentInstance.submit();
+    expect(saved).toHaveBeenCalledWith(expect.objectContaining({ estimatedMinutes: 15 }));
+  });
+
+  it('requires a deliberate role for legacy characters whose role is unset', () => {
+    const fixture = TestBed.createComponent(CharacterForm);
+    fixture.componentRef.setInput('value', {
+      id: 'legacy-character',
+      name: 'Noor',
+      description: 'A traveller with a difficult promise.',
+      role: null,
+    });
+    fixture.detectChanges();
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+    fixture.componentInstance.submit();
+    fixture.detectChanges();
+    expect(saved).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('#character-role-error').textContent).toContain(
+      'required',
+    );
+    fixture.componentInstance.form.controls.role.setValue('supporting');
+    fixture.componentInstance.submit();
+    expect(saved).toHaveBeenCalledWith(expect.objectContaining({ role: 'supporting' }));
+  });
+
   it('validates character descriptions and emits an edited narrative role', () => {
     const fixture = TestBed.createComponent(CharacterForm);
     fixture.detectChanges();

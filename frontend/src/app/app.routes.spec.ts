@@ -2,10 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
-import { STUDIO_MOCK_DELAY } from './features/studio/services/mock-studio-data';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
+import {
+  MockStudioDataService,
+  STUDIO_MOCK_DELAY,
+} from './features/studio/services/testing/mock-studio-data';
+import { STUDIO_DATA } from './features/studio/services/studio-data';
 
 describe('Application route integration', () => {
   let harness: RouterTestingHarness;
@@ -14,8 +18,7 @@ describe('Application route integration', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
-        { provide: STUDIO_MOCK_DELAY, useValue: 0 },
-        // These tests exercise route composition; app.auth.spec covers real authentication.
+        // Route composition uses fixtures; app.auth.spec exercises real auth guards.
         {
           provide: AuthService,
           useValue: {
@@ -29,6 +32,8 @@ describe('Application route integration', () => {
             logout: vi.fn(),
           },
         },
+        { provide: STUDIO_MOCK_DELAY, useValue: 0 },
+        { provide: STUDIO_DATA, useExisting: MockStudioDataService },
       ],
     });
     harness = await RouterTestingHarness.create();

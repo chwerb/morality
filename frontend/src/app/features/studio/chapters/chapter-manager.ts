@@ -1,6 +1,7 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChapterForm } from '../components/chapter-form';
+import { StudioConfirmDialog } from '../components/confirm-dialog';
 import { StudioState } from '../components/studio-state';
 import { WorkspaceNav } from '../components/workspace-nav';
 import { Chapter, ChapterInput } from '../models/studio.models';
@@ -8,7 +9,7 @@ import { StudioWorkspaceState } from '../services/studio-workspace-state';
 
 @Component({
   selector: 'app-chapter-manager',
-  imports: [RouterLink, ChapterForm, StudioState, WorkspaceNav],
+  imports: [RouterLink, ChapterForm, StudioState, WorkspaceNav, StudioConfirmDialog],
   providers: [StudioWorkspaceState],
   templateUrl: './chapter-manager.html',
   styleUrls: ['../studio-page.css', './chapter-manager.css'],
@@ -30,6 +31,11 @@ export class ChapterManager {
     this.state.notice.set('');
     this.removing.set(null);
     this.editor.set(chapter);
+  }
+  confirmRemoval(chapter: Chapter) {
+    this.state.actionError.set('');
+    this.state.notice.set('');
+    this.removing.set(chapter);
   }
   save(input: ChapterInput) {
     const experience = this.state.experience();

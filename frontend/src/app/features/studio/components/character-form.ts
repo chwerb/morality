@@ -9,8 +9,8 @@ import {
   Output,
   viewChild,
 } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CharacterInput, CharacterRole } from '../models/studio.models';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CharacterInput, CharacterRole, StudioCharacter } from '../models/studio.models';
 import { FieldError, trimmedMinLength } from './form-validation';
 
 @Component({
@@ -45,11 +45,24 @@ import { FieldError, trimmedMinLength } from './form-validation';
         </div>
         <div class="form-group">
           <label class="form-label" for="character-role">Narrative role</label>
-          <select class="form-control" id="character-role" formControlName="role" required>
+          <select
+            class="form-control"
+            id="character-role"
+            formControlName="role"
+            [attr.aria-invalid]="form.controls.role.touched && form.controls.role.invalid"
+            aria-describedby="character-role-error"
+            required
+          >
+            <option [ngValue]="null" disabled>Choose a narrative role</option>
             <option value="protagonist">Protagonist</option>
             <option value="supporting">Supporting</option>
             <option value="antagonist">Antagonist</option>
           </select>
+          <app-field-error
+            [control]="form.controls.role"
+            label="Role"
+            errorId="character-role-error"
+          />
         </div>
       </div>
       <div class="form-group">
@@ -86,18 +99,18 @@ import { FieldError, trimmedMinLength } from './form-validation';
   </form>`,
 })
 export class CharacterForm implements OnChanges, AfterViewInit {
-  @Input() value: CharacterInput | null = null;
+  @Input() value: CharacterInput | StudioCharacter | null = null;
   @Input() saving = false;
   @Output() saved = new EventEmitter<CharacterInput>();
   @Output() cancelled = new EventEmitter<void>();
   private readonly firstField = viewChild<ElementRef<HTMLInputElement>>('firstField');
-  private previousValue: CharacterInput | null | undefined;
+  private previousValue: CharacterInput | StudioCharacter | null | undefined;
   readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, trimmedMinLength(2), Validators.maxLength(80)]],
-    role: [
-      'supporting' as CharacterRole,
-      [Validators.required, Validators.pattern(/^(protagonist|supporting|antagonist)$/)],
-    ],
+    role: new FormControl<CharacterRole | null>('supporting', [
+      Validators.required,
+      Validators.pattern(/^(protagonist|supporting|antagonist)$/),
+    ]),
     description: ['', [Validators.required, trimmedMinLength(10), Validators.maxLength(2000)]],
   });
   ngOnChanges() {
@@ -114,6 +127,11 @@ export class CharacterForm implements OnChanges, AfterViewInit {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
     const value = this.form.getRawValue();
-    this.saved.emit({ ...value, name: value.name.trim(), description: value.description.trim() });
+    this.saved.emit({
+      ...value,
+      role: value.role!,
+      name: value.name.trim(),
+      description: value.description.trim(),
+    });
   }
 }

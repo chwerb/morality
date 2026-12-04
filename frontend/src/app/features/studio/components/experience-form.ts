@@ -9,8 +9,8 @@ import {
   Output,
   viewChild,
 } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ExperienceInput } from '../models/studio.models';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ExperienceInput, ExperienceSummary } from '../models/studio.models';
 import { FieldError, trimmedMinLength, wholeNumber } from './form-validation';
 
 @Component({
@@ -122,21 +122,23 @@ import { FieldError, trimmedMinLength, wholeNumber } from './form-validation';
   </form>`,
 })
 export class ExperienceForm implements OnChanges, AfterViewInit {
-  @Input() value: ExperienceInput | null = null;
+  @Input() value: ExperienceInput | ExperienceSummary | null = null;
   @Input() saving = false;
   @Output() saved = new EventEmitter<ExperienceInput>();
   @Output() cancelled = new EventEmitter<void>();
   private readonly firstField = viewChild<ElementRef<HTMLInputElement>>('firstField');
-  private previousValue: ExperienceInput | null | undefined;
+  private previousValue: ExperienceInput | ExperienceSummary | null | undefined;
   readonly form = inject(FormBuilder).nonNullable.group({
     title: ['', [Validators.required, trimmedMinLength(3), Validators.maxLength(120)]],
     summary: ['', [Validators.required, trimmedMinLength(10), Validators.maxLength(280)]],
     description: ['', Validators.maxLength(5000)],
     theme: ['', [Validators.required, trimmedMinLength(3), Validators.maxLength(80)]],
-    estimatedMinutes: [
-      20,
-      [Validators.required, Validators.min(1), Validators.max(240), wholeNumber],
-    ],
+    estimatedMinutes: new FormControl<number | null>(20, [
+      Validators.required,
+      Validators.min(1),
+      Validators.max(240),
+      wholeNumber,
+    ]),
   });
   ngOnChanges() {
     // Saving state changes must never reset the writer's unsaved values.
@@ -165,6 +167,7 @@ export class ExperienceForm implements OnChanges, AfterViewInit {
       summary: value.summary.trim(),
       description: value.description.trim(),
       theme: value.theme.trim(),
+      estimatedMinutes: value.estimatedMinutes!,
     });
   }
 }
