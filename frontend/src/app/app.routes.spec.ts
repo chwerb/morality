@@ -1,0 +1,115 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { routes } from './app.routes';
+import { STUDIO_MOCK_DELAY } from './features/studio/services/mock-studio-data';
+
+describe('Application route integration', () => {
+  let harness: RouterTestingHarness;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), { provide: STUDIO_MOCK_DELAY, useValue: 0 }],
+    });
+    harness = await RouterTestingHarness.create();
+  });
+
+  function page(): HTMLElement {
+    return harness.routeNativeElement!;
+  }
+
+  async function expectContent(selector: string, text?: string) {
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      const element = page().querySelector(selector);
+      expect(element).not.toBeNull();
+      if (text) expect(element!.textContent).toContain(text);
+    });
+  }
+
+  function expectStudioShell() {
+    expect(page().querySelectorAll('.studio-layout')).toHaveLength(1);
+    expect(page().querySelector('.public-layout')).toBeNull();
+    expect(page().querySelector('.player-layout')).toBeNull();
+  }
+
+  it('opens public details from a catalogue card and updates the route parameter', async () => {
+    await harness.navigateByUrl('/experiences');
+    (page().querySelector('[aria-label="Explore The Roots of Evil"]') as HTMLButtonElement).click();
+    await vi.waitFor(() =>
+      expect(TestBed.inject(Router).url).toBe('/experiences/the-roots-of-evil'),
+    );
+    await expectContent('h1', 'The Roots of Evil');
+    expect(page().querySelectorAll('.public-layout')).toHaveLength(1);
+    expect(page().querySelector('.studio-layout')).toBeNull();
+
+    await harness.navigateByUrl('/experiences/the-last-light');
+    await expectContent('h1', 'The Last Light');
+    expect(page().querySelector('.story-meta')?.textContent).toContain('20 minutes');
+  });
+
+  it('matches new before experienceId and renders the creation form', async () => {
+    await harness.navigateByUrl('/studio/experiences/new');
+    await expectContent('h1', 'A new experience');
+    await expectContent('app-experience-form');
+    expect((page().querySelector('#experience-title') as HTMLInputElement).value).toBe('');
+    expect(page().textContent).not.toContain('Experience unavailable');
+    expectStudioShell();
+  });
+
+  it.each([
+    ['/studio/experiences/last-signal', 'app-experience-workspace', 'The Last Signal'],
+    ['/studio/experiences/last-signal/edit', 'app-experience-form', 'Edit experience'],
+    ['/studio/experiences/last-signal/chapters', 'app-chapter-manager', 'The Last Signal'],
+    ['/studio/experiences/last-signal/characters', 'app-character-manager', 'The Last Signal'],
+  ])('renders %s inside one Studio shell', async (url, selector, heading) => {
+    await harness.navigateByUrl(url);
+    await expectContent(selector);
+    await expectContent('h1', heading);
+    expectStudioShell();
+    if (url.endsWith('/edit')) {
+      expect((page().querySelector('#experience-title') as HTMLInputElement).value).toBe(
+        'The Last Signal',
+      );
+    }
+  });
+
+  it('updates Studio workspace content when experienceId changes', async () => {
+    await harness.navigateByUrl('/studio/experiences/last-signal');
+    await expectContent('h1', 'The Last Signal');
+    await harness.navigateByUrl('/studio/experiences/price-of-silence');
+    await expectContent('h1', 'The Price of Silence');
+    expect(page().querySelector('app-workspace-nav a[href$="/price-of-silence/chapters"]')).not.toBeNull();
+    expectStudioShell();
+  });
+
+  it.each(['/studio', '/studio/experiences', '/studio/media'])(
+    'preserves the dashboard route or legacy alias %s',
+    async (url) => {
+      await harness.navigateByUrl(url);
+      await expectContent('h1', 'Your stories, taking shape.');
+      await expectContent('app-experience-card', 'The Last Signal');
+      expect(TestBed.inject(Router).url).toBe(url);
+      expectStudioShell();
+    },
+  );
+
+  it('retains the parameterized player route and its separate exit shell', async () => {
+    await harness.navigateByUrl('/play/existing-session');
+    expect(page().querySelectorAll('.player-layout')).toHaveLength(1);
+    expect(page().querySelector('.public-layout')).toBeNull();
+    expect(page().querySelector('.studio-layout')).toBeNull();
+    expect(page().querySelector('.player-header a')?.getAttribute('href')).toBe('/experiences');
+    expect(page().querySelector('app-player h1')?.textContent).toContain('The Roots of Evil');
+    expect(
+      TestBed.inject(Router).routerState.snapshot.root.firstChild?.firstChild?.params['sessionId'],
+    ).toBe('existing-session');
+  });
+
+  it('recovers unknown application paths to the public landing page', async () => {
+    await harness.navigateByUrl('/not-a-registered-page');
+    await expectContent('h1', 'Question the morality');
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(page().querySelectorAll('.public-layout')).toHaveLength(1);
+  });
+});

@@ -61,6 +61,11 @@
 }
 
 @media (max-width: 600px) {
+  .navbar-content {
+    flex-wrap: wrap;
+    padding-block: var(--space-3);
+  }
+
   .logo {
     letter-spacing: 3px;
     font-size: 0.9rem;

@@ -1,9 +1,93 @@
-<section>
-  <p class="eyebrow">Morality Studio</p>
-
-  <h1>My experiences</h1>
-
-  <p class="text-muted">
-    Create and manage your interactive narratives.
-  </p>
-</section>
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Morality Studio</p>
+    <h1>Your stories, taking shape.</h1>
+    <p class="text-muted">Create worlds. Explore tensions. Give every choice a consequence.</p>
+  </div>
+  <a class="btn btn-primary" routerLink="/studio/experiences/new">+ New experience</a>
+</header>
+@if (loading()) {
+  <app-studio-state
+    kind="loading"
+    title="Loading your experiences…"
+    description="Opening your writing workspace."
+  />
+} @else if (error()) {
+  <app-studio-state
+    kind="error"
+    title="Your experiences could not be loaded"
+    [description]="error()"
+    (retry)="reload()"
+  />
+} @else {
+  <section class="stats" aria-label="Your experience totals">
+    <div class="card stat">
+      <span>Experiences</span><strong>{{ experiences().length }}</strong>
+    </div>
+    <div class="card stat">
+      <span>In progress</span><strong>{{ drafts() }}</strong>
+    </div>
+    <div class="card stat">
+      <span>Published</span><strong>{{ published() }}</strong>
+    </div>
+  </section>
+  <section aria-labelledby="experiences-heading">
+    <div class="section-header">
+      <h2 id="experiences-heading">My experiences</h2>
+      <p class="text-muted">{{ filtered().length }} experiences</p>
+    </div>
+    <div class="filters">
+      <div class="status-filters" role="group" aria-label="Filter by status">
+        <button type="button" [attr.aria-pressed]="status() === 'all'" (click)="status.set('all')">
+          All experiences
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="status() === 'draft'"
+          (click)="status.set('draft')"
+        >
+          Drafts
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="status() === 'published'"
+          (click)="status.set('published')"
+        >
+          Published
+        </button>
+      </div>
+      <div class="search">
+        <label class="form-label" for="experience-search">Search experiences</label
+        ><input
+          class="form-control"
+          id="experience-search"
+          type="search"
+          [formControl]="search"
+          placeholder="Search by title or theme…"
+        />
+      </div>
+    </div>
+    @if (!experiences().length) {
+      <app-studio-state
+        title="Every story starts with a question"
+        description="Create your first experience and begin shaping its world."
+      >
+        <a class="btn btn-primary" routerLink="/studio/experiences/new">Create an experience</a>
+      </app-studio-state>
+    } @else if (!filtered().length) {
+      <app-studio-state
+        title="No matching experiences"
+        description="Try another title, theme or status."
+        ><button class="btn btn-outline" type="button" (click)="clearFilters()">
+          Clear filters
+        </button></app-studio-state
+      >
+    } @else {
+      <div class="grid grid-2">
+        @for (experience of filtered(); track experience.id) {
+          <app-experience-card [experience]="experience" />
+        }
+      </div>
+    }
+  </section>
+}

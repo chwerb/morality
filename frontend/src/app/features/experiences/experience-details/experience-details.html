@@ -1,0 +1,100 @@
+@if (experience(); as story) {
+  <section class="detail-hero" aria-labelledby="experience-title">
+    <img
+      class="backdrop"
+      [src]="story.image"
+      alt=""
+      width="1920"
+      height="1280"
+      fetchpriority="high"
+    />
+    <div class="container detail-hero-content">
+      <a routerLink="/experiences" class="back-link"
+        ><span aria-hidden="true">←</span> All experiences</a
+      >
+      <div class="hero-copy fade-up">
+        <p class="eyebrow">An interactive philosophical narrative</p>
+        <h1 id="experience-title" class="hero-title">{{ story.title }}</h1>
+        <p class="subtitle">{{ story.subtitle }}</p>
+        <p class="story-meta">
+          {{ story.durationMinutes }} minutes <span aria-hidden="true">/</span>
+          {{ story.chapters }} chapters <span aria-hidden="true">/</span> At your own pace
+        </p>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary" disabled aria-describedby="preview-note">
+            Begin experience <span aria-hidden="true">→</span>
+          </button>
+          <p id="preview-note">Story preview · interactive playback coming soon.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section overview" aria-labelledby="overview-title">
+    <div class="synopsis">
+      <p class="eyebrow">Inside the story</p>
+      <h2 id="overview-title">A choice is rarely just a choice.</h2>
+      @for (paragraph of story.synopsis; track $index) {
+        <p class="text-muted">{{ paragraph }}</p>
+      }
+      <blockquote>
+        <p>{{ story.question }}</p>
+      </blockquote>
+    </div>
+    <aside class="story-info" aria-labelledby="before-title">
+      <h2 id="before-title">Before you begin</h2>
+      <dl>
+        <div>
+          <dt>Reading time</dt>
+          <dd>About {{ story.durationMinutes }} minutes</dd>
+        </div>
+        <div>
+          <dt>Structure</dt>
+          <dd>{{ story.chapters }} chapters · branching narrative</dd>
+        </div>
+        <div>
+          <dt>Themes</dt>
+          <dd class="themes">
+            @for (theme of story.themes; track theme) {
+              <span>{{ theme }}</span>
+            }
+          </dd>
+        </div>
+      </dl>
+      <div class="content-note">
+        <h3>Content note</h3>
+        <p class="text-muted">{{ story.contentNote }}</p>
+      </div>
+      <p class="reflection-note text-muted">
+        Your decisions shape the path. They never produce a morality score or define who you are.
+      </p>
+    </aside>
+  </section>
+
+  <section class="container section related" aria-labelledby="related-title">
+    <div class="related-heading">
+      <div>
+        <p class="eyebrow">Another perspective</p>
+        <h2 id="related-title">There is always another story.</h2>
+      </div>
+      <a routerLink="/experiences">Explore the anthology <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="grid grid-3">
+      @for (item of relatedExperiences(); track item.id) {
+        <app-experience-card [experience]="item" (explore)="explore($event)" />
+      }
+    </div>
+  </section>
+} @else {
+  <section class="container section not-found" aria-labelledby="not-found-title">
+    <p class="eyebrow">A path not found</p>
+    <h1 id="not-found-title">This story is not in the anthology.</h1>
+    <p class="text-muted">
+      The experience may have moved or may no longer be available. There are other perspectives
+      waiting to be explored.
+    </p>
+    <a routerLink="/experiences" class="btn btn-primary"
+      >Explore experiences <span aria-hidden="true">→</span></a
+    >
+  </section>
+}

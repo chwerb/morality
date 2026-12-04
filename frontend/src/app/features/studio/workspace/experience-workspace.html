@@ -1,0 +1,71 @@
+@if (state.loading()) {
+  <app-studio-state kind="loading" title="Opening your experience…" />
+} @else if (state.error()) {
+  <a class="back" routerLink="/studio/experiences">← All experiences</a>
+  <app-studio-state
+    kind="error"
+    title="Experience unavailable"
+    [description]="state.error()"
+    (retry)="state.reload()"
+  />
+} @else if (state.experience(); as experience) {
+  <app-workspace-nav [experience]="experience" />
+  <div class="section-header">
+    <div>
+      <h2>Overview</h2>
+      <p class="text-muted">The foundation of your narrative.</p>
+    </div>
+    <a class="btn btn-outline" [routerLink]="['/studio/experiences', experience.id, 'edit']"
+      >Edit experience</a
+    >
+  </div>
+  <section class="stats" aria-label="Narrative structure">
+    <div class="card stat">
+      <span>Chapters</span><strong>{{ experience.chapterCount }}</strong>
+    </div>
+    <div class="card stat">
+      <span>Characters</span><strong>{{ experience.characterCount }}</strong>
+    </div>
+    <div class="card stat">
+      <span>Scenes</span><strong>{{ experience.sceneCount }}</strong>
+    </div>
+  </section>
+  <div class="stack">
+    <section class="card" aria-labelledby="about-heading">
+      <p class="eyebrow">{{ experience.theme }}</p>
+      <h2 id="about-heading">About this experience</h2>
+      <p class="preserve-lines">{{ experience.summary }}</p>
+      @if (experience.description) {
+        <p class="text-muted preserve-lines">{{ experience.description }}</p>
+      }
+      <p class="meta">
+        {{ experience.estimatedMinutes }} minute experience · Updated
+        {{ experience.updatedAt | date: 'medium' }}
+      </p>
+    </section>
+    <div class="grid grid-2">
+      <section class="card">
+        <h2>Shape the journey</h2>
+        <p class="text-muted">Organize chapters and give your narrative a structure.</p>
+        <p>
+          <a
+            class="btn btn-outline"
+            [routerLink]="['/studio/experiences', experience.id, 'chapters']"
+            >Manage chapters →</a
+          >
+        </p>
+      </section>
+      <section class="card">
+        <h2>Meet the characters</h2>
+        <p class="text-muted">Develop the voices and motivations at the heart of your story.</p>
+        <p>
+          <a
+            class="btn btn-outline"
+            [routerLink]="['/studio/experiences', experience.id, 'characters']"
+            >Manage characters →</a
+          >
+        </p>
+      </section>
+    </div>
+  </div>
+}

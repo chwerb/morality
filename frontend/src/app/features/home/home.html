@@ -1,13 +1,85 @@
-<section class="container section fade-up">
-  <p class="eyebrow">
-    An interactive philosophical anthology
-  </p>
+<section class="hero" aria-labelledby="home-title">
+  <img
+    class="hero-image"
+    src="images/experiences/forest.jpg"
+    alt=""
+    width="1920"
+    height="1280"
+    fetchpriority="high"
+  />
+  <div class="hero-content container fade-up">
+    <p class="eyebrow">An interactive philosophical anthology</p>
+    <h1 id="home-title" class="hero-title">
+      Question the morality<br />you <em>take for granted.</em>
+    </h1>
+    <p class="hero-intro">
+      Step into stories that challenge your convictions. <br />Make difficult choices. Discover the
+      questions that stay with you.
+    </p>
+    <div class="hero-actions">
+      <a routerLink="/experiences" class="btn btn-primary"
+        >Explore experiences <span aria-hidden="true">→</span></a
+      >
+      <a href="#how-it-works" class="idea-link"
+        >Discover the idea <span aria-hidden="true">↓</span></a
+      >
+    </div>
+  </div>
+  <p class="hero-caption">No right answers. Only difficult questions.</p>
+</section>
 
-  <h1 class="hero-title">
-    Question the morality you take for granted.
-  </h1>
+<section class="container section" aria-labelledby="featured-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">The anthology</p>
+      <h2 id="featured-title">Every choice reveals a question.</h2>
+    </div>
+    <a routerLink="/experiences" class="all-link"
+      >View all experiences <span aria-hidden="true">↗</span></a
+    >
+  </div>
+  <div class="grid grid-3">
+    @for (experience of experienceService.featuredExperiences(); track experience.id) {
+      <app-experience-card [experience]="experience" (explore)="explore($event)" />
+    }
+  </div>
+</section>
 
-  <p class="text-muted">
-    An exploration of the contradictions of human nature.
-  </p>
+<section id="how-it-works" class="about-section" aria-labelledby="about-title">
+  <div class="container section">
+    <div class="about-intro">
+      <p class="eyebrow">A space for reflection</p>
+      <h2 id="about-title">
+        You bring your convictions.<br /><em>The story asks the questions.</em>
+      </h2>
+      <p class="text-muted">
+        MORALITY is an anthology of branching narratives. There are no scores or labels. Just human
+        stories, the choices you make, and room to reconsider.
+      </p>
+    </div>
+    <div class="grid grid-3 steps">
+      <article>
+        <span class="eyebrow">01 / Enter</span>
+        <h3>Inhabit another perspective.</h3>
+        <p class="text-muted">
+          Step into a cinematic world and meet people whose lives are entangled with yours.
+        </p>
+      </article>
+      <article>
+        <span class="eyebrow">02 / Choose</span>
+        <h3>Follow your judgment.</h3>
+        <p class="text-muted">
+          Make decisions at the heart of the story. Each choice opens one path and closes another.
+        </p>
+      </article>
+      <article>
+        <span class="eyebrow">03 / Reflect</span>
+        <h3>Stay with the question.</h3>
+        <p class="text-muted">
+          Consider the tensions between your choices, then return to explore a different
+          possibility.
+        </p>
+      </article>
+    </div>
+  </div>
 </section>
