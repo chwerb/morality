@@ -1,0 +1,75 @@
+<div class="auth-page">
+  <header class="auth-header"><a routerLink="/">MORALITY / STUDIO</a></header>
+  <main class="auth-content">
+    <p class="eyebrow">Writer access</p>
+    <h1>Create an experience.</h1>
+    <p class="auth-intro text-muted">Sign in to your creative workspace.</p>
+    @if (sessionNotice() || sessionExpired) {
+      <p class="auth-notice text-muted" role="status">
+        {{ sessionNotice() || 'Your session has expired. Sign in to continue.' }}
+      </p>
+    }
+    @if (error()) {
+      <p class="auth-notice form-error" role="alert">{{ error() }}</p>
+    }
+    <form
+      class="auth-form"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      [attr.aria-busy]="pending()"
+      aria-label="Sign in"
+      novalidate
+    >
+      <fieldset class="auth-fields" [disabled]="pending()">
+        <div class="form-group">
+          <label class="form-label" for="login-email">Email address</label>
+          <input
+            class="form-control"
+            id="login-email"
+            type="email"
+            formControlName="email"
+            autocomplete="username"
+            maxlength="254"
+            placeholder="writer@example.com"
+            [attr.aria-invalid]="invalid('email')"
+            aria-describedby="login-email-error"
+            required
+          />
+          <app-auth-field-error
+            [control]="form.controls.email"
+            label="Email address"
+            errorId="login-email-error"
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="login-password">Password</label>
+          <input
+            class="form-control"
+            id="login-password"
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+            maxlength="128"
+            [attr.aria-invalid]="invalid('password')"
+            aria-describedby="login-password-error"
+            required
+          />
+          <app-auth-field-error
+            [control]="form.controls.password"
+            label="Password"
+            errorId="login-password-error"
+          />
+        </div>
+        <button class="btn btn-primary" type="submit" [disabled]="pending()">
+          {{ pending() ? 'Signing in…' : 'Sign in' }}
+        </button>
+      </fieldset>
+      <span class="auth-status" role="status">{{
+        pending() ? 'Signing in. Please wait.' : ''
+      }}</span>
+    </form>
+    <a class="auth-switch" routerLink="/register" [queryParams]="{ returnUrl }"
+      >New here? Create an account</a
+    >
+  </main>
+</div>
