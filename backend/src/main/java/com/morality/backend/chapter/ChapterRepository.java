@@ -14,6 +14,8 @@ public interface ChapterRepository extends JpaRepository<Chapter, UUID> {
 
     boolean existsByExperience_Id(UUID experienceId);
 
+    long countByExperience_Id(UUID experienceId);
+
     boolean existsByExperience_IdAndPosition(UUID experienceId, int position);
 
     boolean existsByExperience_IdAndPositionAndIdNot(UUID experienceId, int position, UUID id);

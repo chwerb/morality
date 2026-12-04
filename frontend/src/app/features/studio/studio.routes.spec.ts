@@ -1,27 +1,70 @@
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { StudioLayout } from '../../layouts/studio-layout/studio-layout';
+import { AuthService } from '../../core/auth/auth.service';
 import { ChapterManager } from './chapters/chapter-manager';
 import { CharacterManager } from './characters/character-manager';
 import { ChapterForm } from './components/chapter-form';
 import { CharacterForm } from './components/character-form';
 import { ExperienceForm } from './components/experience-form';
-import { MockStudioDataService, STUDIO_MOCK_DELAY } from './services/mock-studio-data';
+import { MockStudioDataService, STUDIO_MOCK_DELAY } from './services/testing/mock-studio-data';
+import { STUDIO_DATA } from './services/studio-data';
 import { STUDIO_ROUTES } from './studio.routes';
 import { ExperienceWorkspace } from './workspace/experience-workspace';
 import { ExperienceEditor } from './workspace/experience-editor';
-import { firstValueFrom, Subject, throwError } from 'rxjs';
+import { firstValueFrom, of, Subject, throwError } from 'rxjs';
 import { StudioExperience } from './models/studio.models';
 
 describe('Studio route integration', () => {
   let harness: RouterTestingHarness;
+  const originalShowModal = Object.getOwnPropertyDescriptor(
+    HTMLDialogElement.prototype,
+    'showModal',
+  );
+  const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close');
+  beforeAll(() => {
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.setAttribute('open', '');
+      },
+    });
+    Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.removeAttribute('open');
+      },
+    });
+  });
+  afterAll(() => {
+    if (originalShowModal)
+      Object.defineProperty(HTMLDialogElement.prototype, 'showModal', originalShowModal);
+    else delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>).showModal;
+    if (originalClose) Object.defineProperty(HTMLDialogElement.prototype, 'close', originalClose);
+    else delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>).close;
+  });
   beforeEach(async () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'studio', component: StudioLayout, children: STUDIO_ROUTES }]),
+        {
+          provide: AuthService,
+          useValue: {
+            ensureSession: () => of(true),
+            account: signal({
+              id: 'writer',
+              displayName: 'Writer',
+              email: 'writer@example.com',
+              role: 'WRITER',
+            }),
+            logout: vi.fn(),
+          },
+        },
         { provide: STUDIO_MOCK_DELAY, useValue: 0 },
+        { provide: STUDIO_DATA, useExisting: MockStudioDataService },
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -37,7 +80,9 @@ describe('Studio route integration', () => {
       | typeof CharacterManager
       | typeof ExperienceEditor,
   ) {
-    await vi.waitFor(() => expect(page(type).state.loading()).toBe(false));
+    await vi.waitFor(() =>
+      expect(page<{ state: { loading: () => boolean } }>(type).state.loading()).toBe(false),
+    );
     harness.detectChanges();
   }
   function submit() {
@@ -215,7 +260,11 @@ describe('Studio route integration', () => {
     const service = TestBed.inject(MockStudioDataService);
     const experience = await firstValueFrom(service.getExperience('last-signal'));
     await firstValueFrom(
-      service.updateExperience(experience.id, { ...experience, title: 'The updated signal' }),
+      service.updateExperience(experience.id, {
+        ...experience,
+        estimatedMinutes: experience.estimatedMinutes!,
+        title: 'The updated signal',
+      }),
     );
     await harness.navigateByUrl('/studio/experiences');
     await vi.waitFor(() => {

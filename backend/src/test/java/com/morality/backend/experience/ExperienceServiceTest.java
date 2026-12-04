@@ -3,6 +3,7 @@ package com.morality.backend.experience;
 import com.morality.backend.chapter.ChapterRepository;
 import com.morality.backend.character.CharacterRepository;
 import com.morality.backend.security.CurrentUserService;
+import com.morality.backend.story.SceneRepository;
 import com.morality.backend.user.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,7 @@ class ExperienceServiceTest {
     @Mock CharacterRepository characters;
     @Mock CurrentUserService currentUser;
     @Mock User owner;
+    @Mock SceneRepository scenes;
 
     private ExperienceService service;
     private final UUID userId = UUID.randomUUID();
@@ -45,7 +47,7 @@ class ExperienceServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ExperienceService(experiences, chapters, characters, currentUser);
+        service = new ExperienceService(experiences, chapters, characters, currentUser, scenes);
     }
 
     @Test
@@ -117,7 +119,7 @@ class ExperienceServiceTest {
 
         verify(experiences, never()).saveAndFlush(any());
         verify(experiences, never()).delete(any(Experience.class));
-        verifyNoInteractions(chapters, characters);
+        verifyNoInteractions(chapters, characters, scenes);
     }
 
     @Test
@@ -136,7 +138,7 @@ class ExperienceServiceTest {
 
         assertThatThrownBy(() -> service.requireOwnedExperience(experienceId))
                 .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
-        verifyNoInteractions(experiences, chapters, characters);
+        verifyNoInteractions(experiences, chapters, characters, scenes);
     }
 
     @Test

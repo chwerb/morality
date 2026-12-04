@@ -50,6 +50,11 @@ public class Chapter {
         this.position = position;
     }
 
+    /** Positions below zero are reserved for the first, uncommitted phase of a reorder. */
+    void moveToPosition(int position) {
+        this.position = position;
+    }
+
     public UUID getId() {
         return id;
     }

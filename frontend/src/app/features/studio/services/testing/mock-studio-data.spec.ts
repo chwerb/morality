@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { ExperienceInput } from '../models/studio.models';
+import { ExperienceInput } from '../../models/studio.models';
 import { MockStudioDataService, STUDIO_MOCK_DELAY } from './mock-studio-data';
 
 describe('MockStudioDataService', () => {
@@ -137,5 +137,21 @@ describe('MockStudioDataService', () => {
     const experience = await firstValueFrom(service.getExperience('last-signal'));
     experience.chapters.splice(0);
     expect((await firstValueFrom(service.getExperience('last-signal'))).chapters).toHaveLength(2);
+  });
+
+  it('deletes only empty experiences and scopes character deletion to its parent', async () => {
+    await expect(firstValueFrom(service.deleteExperience('last-signal'))).rejects.toMatchObject({
+      status: 409,
+    });
+    await expect(
+      firstValueFrom(service.deleteCharacter('quiet-verdict', 'signal-mara')),
+    ).rejects.toMatchObject({ status: 404 });
+    const updated = await firstValueFrom(service.deleteCharacter('last-signal', 'signal-mara'));
+    expect(updated.characterCount).toBe(1);
+    expect(updated.characters.map((character) => character.id)).not.toContain('signal-mara');
+    await firstValueFrom(service.deleteExperience('quiet-verdict'));
+    await expect(firstValueFrom(service.getExperience('quiet-verdict'))).rejects.toMatchObject({
+      status: 404,
+    });
   });
 });

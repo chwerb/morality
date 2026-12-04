@@ -36,7 +36,7 @@ public class CharacterService {
     @Transactional
     public CharacterResponse create(UUID experienceId, CharacterRequest request) {
         Experience experience = experiences.requireOwnedExperience(experienceId);
-        Character character = new Character(experience, request.name().strip(), request.description());
+        Character character = new Character(experience, request.name().strip(), request.description(), request.role());
         return CharacterResponse.from(characters.saveAndFlush(character));
     }
 
@@ -44,7 +44,7 @@ public class CharacterService {
     public CharacterResponse update(UUID experienceId, UUID id, CharacterRequest request) {
         experiences.requireOwnedExperience(experienceId);
         Character character = findCharacter(experienceId, id);
-        character.updateDetails(request.name().strip(), request.description());
+        character.updateDetails(request.name().strip(), request.description(), request.role());
         return CharacterResponse.from(characters.saveAndFlush(character));
     }
 

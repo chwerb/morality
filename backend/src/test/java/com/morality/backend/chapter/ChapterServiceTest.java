@@ -2,6 +2,7 @@ package com.morality.backend.chapter;
 
 import com.morality.backend.experience.Experience;
 import com.morality.backend.experience.ExperienceService;
+import com.morality.backend.story.SceneRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -32,6 +35,7 @@ class ChapterServiceTest {
     @Mock ChapterRepository chapters;
     @Mock ExperienceService experiences;
     @Mock Experience experience;
+    @Mock SceneRepository scenes;
 
     private ChapterService service;
     private final UUID experienceId = UUID.randomUUID();
@@ -40,12 +44,12 @@ class ChapterServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ChapterService(chapters, experiences);
+        service = new ChapterService(chapters, experiences, scenes);
     }
 
     @Test
     void createUsesOwnedParentAndRequestedPosition() {
-        when(experiences.requireOwnedExperience(experienceId)).thenReturn(experience);
+        when(experiences.requireOwnedExperienceForUpdate(experienceId)).thenReturn(experience);
         when(experience.getId()).thenReturn(experienceId);
         when(chapters.saveAndFlush(any(Chapter.class))).thenAnswer(invocation -> {
             Chapter chapter = invocation.getArgument(0);
@@ -90,7 +94,7 @@ class ChapterServiceTest {
         assertThat(response.title()).isEqualTo("Arrival");
         assertThat(response.position()).isEqualTo(2);
         assertThat(chapter.getExperience()).isSameAs(experience);
-        verify(experiences).requireOwnedExperience(experienceId);
+        verify(experiences).requireOwnedExperienceForUpdate(experienceId);
     }
 
     @Test
@@ -124,7 +128,7 @@ class ChapterServiceTest {
 
         service.delete(experienceId, chapterId);
 
-        verify(experiences).requireOwnedExperience(experienceId);
+        verify(experiences).requireOwnedExperienceForUpdate(experienceId);
         verify(chapters).delete(chapter);
         verify(chapters).flush();
     }
@@ -137,16 +141,70 @@ class ChapterServiceTest {
         assertThatThrownBy(() -> run(operation))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
-        verify(experiences).requireOwnedExperience(experienceId);
+        if (operation.equals("get")) {
+            verify(experiences).requireOwnedExperience(experienceId);
+        } else {
+            verify(experiences).requireOwnedExperienceForUpdate(experienceId);
+        }
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"list", "get", "create", "update", "delete"})
+    @ValueSource(strings = {"list", "get", "create", "update", "delete", "reorder"})
     void everyOperationChecksOwnershipBeforeAccessingChapters(String operation) {
-        when(experiences.requireOwnedExperience(experienceId)).thenThrow(new AccessDeniedException("Denied"));
+        if (operation.equals("get") || operation.equals("list")) {
+            when(experiences.requireOwnedExperience(experienceId)).thenThrow(new AccessDeniedException("Denied"));
+        } else {
+            when(experiences.requireOwnedExperienceForUpdate(experienceId)).thenThrow(new AccessDeniedException("Denied"));
+        }
 
         assertThatThrownBy(() -> run(operation)).isInstanceOf(AccessDeniedException.class);
-        verifyNoInteractions(chapters);
+        verifyNoInteractions(chapters, scenes);
+    }
+
+    @Test
+    void reorderStagesNegativePositionsBeforeAssigningContiguousOrder() {
+        Chapter first = chapter();
+        Chapter second = new Chapter(experience, "Second", null, Integer.MAX_VALUE);
+        UUID secondId = UUID.randomUUID();
+        ReflectionTestUtils.setField(second, "id", secondId);
+        when(chapters.findAllByExperience_IdOrderByPositionAsc(experienceId)).thenReturn(List.of(first, second));
+        doAnswer(invocation -> {
+            assertThat(first.getPosition()).isEqualTo(-1);
+            assertThat(second.getPosition()).isEqualTo(-2);
+            return null;
+        }).doAnswer(invocation -> {
+            assertThat(second.getPosition()).isEqualTo(1);
+            assertThat(first.getPosition()).isEqualTo(2);
+            return null;
+        }).when(chapters).flush();
+
+        List<ChapterResponse> response = service.reorder(experienceId,
+                new ChapterReorderRequest(List.of(secondId, chapterId)));
+
+        assertThat(response).extracting(ChapterResponse::id).containsExactly(secondId, chapterId);
+        assertThat(response).extracting(ChapterResponse::sceneCount).containsExactly(0L, 0L);
+        verify(experiences).requireOwnedExperienceForUpdate(experienceId);
+        verify(chapters, times(2)).flush();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"duplicate", "missing", "foreign", "null", "noList"})
+    void invalidReorderDoesNotChangeAnyChapter(String invalid) {
+        Chapter chapter = chapter();
+        when(chapters.findAllByExperience_IdOrderByPositionAsc(experienceId)).thenReturn(List.of(chapter));
+        List<UUID> ids = switch (invalid) {
+            case "duplicate" -> List.of(chapterId, chapterId);
+            case "missing" -> List.of();
+            case "foreign" -> List.of(UUID.randomUUID());
+            case "null" -> java.util.Arrays.asList((UUID) null);
+            default -> null;
+        };
+
+        assertThatThrownBy(() -> service.reorder(experienceId, new ChapterReorderRequest(ids)))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        assertThat(chapter.getPosition()).isEqualTo(1);
+        verify(chapters, never()).flush();
     }
 
     private void run(String operation) {
@@ -156,6 +214,7 @@ class ChapterServiceTest {
             case "create" -> service.create(experienceId, request);
             case "update" -> service.update(experienceId, chapterId, request);
             case "delete" -> service.delete(experienceId, chapterId);
+            case "reorder" -> service.reorder(experienceId, new ChapterReorderRequest(List.of(chapterId)));
             default -> throw new IllegalArgumentException(operation);
         }
     }

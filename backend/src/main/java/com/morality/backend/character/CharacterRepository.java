@@ -13,4 +13,6 @@ public interface CharacterRepository extends JpaRepository<Character, UUID> {
     Optional<Character> findByIdAndExperience_Id(UUID id, UUID experienceId);
 
     boolean existsByExperience_Id(UUID experienceId);
+
+    long countByExperience_Id(UUID experienceId);
 }

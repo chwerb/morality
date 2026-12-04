@@ -7,28 +7,15 @@ import {
   ExperienceSummary,
   StudioExperience,
   StudioRepository,
-} from '../models/studio.models';
+} from '../../models/studio.models';
+import { StudioDataError } from '../studio-data';
 
 export const STUDIO_MOCK_DELAY = new InjectionToken('Studio mock delay', {
   providedIn: 'root',
   factory: () => 180,
 });
 
-export class StudioDataError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-  }
-}
-
-export function studioErrorMessage(error: unknown): string {
-  return error instanceof StudioDataError
-    ? error.message
-    : 'Something went wrong. Please try again.';
-}
-
+/** Deterministic fixtures for explicit test providers; never registered in the application. */
 @Injectable({ providedIn: 'root' })
 export class MockStudioDataService implements StudioRepository {
   private readonly delay = inject(STUDIO_MOCK_DELAY);
@@ -71,6 +58,18 @@ export class MockStudioDataService implements StudioRepository {
     return this.respond(() => this.save({ ...this.find(id), ...this.experienceInput(input) }));
   }
 
+  deleteExperience(id: string): Observable<void> {
+    return this.respond(() => {
+      const experience = this.find(id);
+      if (experience.chapters.length || experience.characters.length)
+        throw new StudioDataError(
+          'Remove the chapters and characters before deleting this experience.',
+          409,
+        );
+      this.experiences.delete(id);
+    });
+  }
+
   createChapter(experienceId: string, input: ChapterInput) {
     return this.respond(() => {
       const experience = this.find(experienceId);
@@ -100,7 +99,7 @@ export class MockStudioDataService implements StudioRepository {
     return this.respond(() => {
       const experience = this.find(experienceId);
       const chapter = this.requireChild(experience.chapters, chapterId, 'Chapter');
-      if (chapter.sceneCount > 0)
+      if (chapter.sceneCount !== null && chapter.sceneCount > 0)
         throw new StudioDataError('This chapter contains scenes and cannot be removed.', 409);
       const chapters = experience.chapters
         .filter((c) => c.id !== chapterId)
@@ -151,6 +150,17 @@ export class MockStudioDataService implements StudioRepository {
     });
   }
 
+  deleteCharacter(experienceId: string, characterId: string) {
+    return this.respond(() => {
+      const experience = this.find(experienceId);
+      this.requireChild(experience.characters, characterId, 'Character');
+      return this.save({
+        ...experience,
+        characters: experience.characters.filter((character) => character.id !== characterId),
+      });
+    });
+  }
+
   private respond<T>(operation: () => T): Observable<T> {
     // Deferred execution models latency, cancellation and observable API failures.
     return timer(this.delay).pipe(map(() => structuredClone(operation())));
@@ -174,7 +184,9 @@ export class MockStudioDataService implements StudioRepository {
       updatedAt: new Date().toISOString(),
       chapterCount: experience.chapters.length,
       characterCount: experience.characters.length,
-      sceneCount: experience.chapters.reduce((sum, c) => sum + c.sceneCount, 0),
+      sceneCount: experience.chapters.some((chapter) => chapter.sceneCount === null)
+        ? null
+        : experience.chapters.reduce((sum, chapter) => sum + chapter.sceneCount!, 0),
     };
     this.experiences.set(saved.id, saved);
     return saved;
@@ -225,11 +237,6 @@ export class MockStudioDataService implements StudioRepository {
     };
   }
 }
-
-export const STUDIO_DATA = new InjectionToken<StudioRepository>('Studio data', {
-  providedIn: 'root',
-  factory: () => inject(MockStudioDataService),
-});
 
 function seedExperiences(): StudioExperience[] {
   return [

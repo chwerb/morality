@@ -2,14 +2,39 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
-import { STUDIO_MOCK_DELAY } from './features/studio/services/mock-studio-data';
+import { signal } from '@angular/core';
+import { of } from 'rxjs';
+import { AuthService } from './core/auth/auth.service';
+import {
+  MockStudioDataService,
+  STUDIO_MOCK_DELAY,
+} from './features/studio/services/testing/mock-studio-data';
+import { STUDIO_DATA } from './features/studio/services/studio-data';
 
 describe('Application route integration', () => {
   let harness: RouterTestingHarness;
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), { provide: STUDIO_MOCK_DELAY, useValue: 0 }],
+      providers: [
+        provideRouter(routes),
+        // Route composition uses fixtures; app.auth.spec exercises real auth guards.
+        {
+          provide: AuthService,
+          useValue: {
+            ensureSession: () => of(true),
+            account: signal({
+              id: 'writer',
+              displayName: 'Writer',
+              email: 'writer@example.com',
+              role: 'WRITER',
+            }),
+            logout: vi.fn(),
+          },
+        },
+        { provide: STUDIO_MOCK_DELAY, useValue: 0 },
+        { provide: STUDIO_DATA, useExisting: MockStudioDataService },
+      ],
     });
     harness = await RouterTestingHarness.create();
   });
@@ -79,7 +104,9 @@ describe('Application route integration', () => {
     await expectContent('h1', 'The Last Signal');
     await harness.navigateByUrl('/studio/experiences/price-of-silence');
     await expectContent('h1', 'The Price of Silence');
-    expect(page().querySelector('app-workspace-nav a[href$="/price-of-silence/chapters"]')).not.toBeNull();
+    expect(
+      page().querySelector('app-workspace-nav a[href$="/price-of-silence/chapters"]'),
+    ).not.toBeNull();
     expectStudioShell();
   });
 
