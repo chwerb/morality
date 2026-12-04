@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -77,20 +78,82 @@ class StoryBuilderIntegrationTest {
     }
 
     @Test
-    void alignmentCountQueriesReflectActualSceneCreationMovesAndDeletion() throws Exception {
+    void managementResponsesCountActualScenesAcrossCreationMovesReorderAndDeletion() throws Exception {
+        String experiencePath = "/api/experiences/" + experience.getId();
+        String chapterPath = experiencePath + "/chapters";
         assertThat(scenes.countByChapter_Id(chapter.getId())).isZero();
         assertThat(scenes.countByChapter_Experience_Id(experience.getId())).isZero();
+        assertSceneCounts(0, chapter.getId(), 0);
+        String emptyExperienceId = body(asOwner(post("/api/experiences").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Empty experience\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.sceneCount").value(0)))
+                .get("id").asString();
+        UUID secondId = UUID.fromString(body(asOwner(post(chapterPath).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Second\",\"position\":2}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.sceneCount").value(0)))
+                .get("id").asString());
         String id = scene("ENDING", "Counted scene");
         assertThat(scenes.countByChapter_Id(chapter.getId())).isEqualTo(1);
-        Chapter second = chapters.saveAndFlush(new Chapter(experience, "Second", null, 2));
+        assertSceneCounts(1, chapter.getId(), 1);
+        assertSceneCounts(1, secondId, 0);
+        asOwner(get("/api/experiences/" + emptyExperienceId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.sceneCount").value(0));
+        asOwner(put(experiencePath).contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Revised story\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.sceneCount").value(1));
+        asOwner(put(chapterPath + "/" + chapter.getId()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Revised arrival\",\"position\":1}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.sceneCount").value(1));
+        asOwner(put(chapterPath + "/reorder").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"chapterIds\":[\"" + secondId + "\",\"" + chapter.getId() + "\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(secondId.toString()))
+                .andExpect(jsonPath("$[0].sceneCount").value(0))
+                .andExpect(jsonPath("$[1].id").value(chapter.getId().toString()))
+                .andExpect(jsonPath("$[1].sceneCount").value(1));
         asOwner(put(root + "/" + id).contentType(MediaType.APPLICATION_JSON)
-                .content(sceneRequest(second.getId(), "ENDING", "Moved", null, "")))
+                .content(sceneRequest(secondId, "ENDING", "Moved", null, "")))
                 .andExpect(status().isOk());
         assertThat(scenes.countByChapter_Id(chapter.getId())).isZero();
-        assertThat(scenes.countByChapter_Id(second.getId())).isEqualTo(1);
+        assertThat(scenes.countByChapter_Id(secondId)).isEqualTo(1);
         assertThat(scenes.countByChapter_Experience_Id(experience.getId())).isEqualTo(1);
+        assertSceneCounts(1, chapter.getId(), 0);
+        assertSceneCounts(1, secondId, 1);
+        asOwner(get("/api/experiences/" + emptyExperienceId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.sceneCount").value(0));
         asOwner(delete(root + "/" + id)).andExpect(status().isNoContent());
         assertThat(scenes.countByChapter_Experience_Id(experience.getId())).isZero();
+        assertSceneCounts(0, chapter.getId(), 0);
+        assertSceneCounts(0, secondId, 0);
+    }
+
+    @Test
+    void managementSceneCountsStayWithinOwnedExperienceAndChapterBoundaries() throws Exception {
+        scene("ENDING", "Owned scene");
+        String otherExperience = body(mvc.perform(post("/api/experiences")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherToken).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Private story\"}")).andExpect(status().isCreated()))
+                .get("id").asString();
+        String otherPath = "/api/experiences/" + otherExperience;
+        UUID otherChapter = UUID.fromString(body(mvc.perform(post(otherPath + "/chapters")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherToken).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Private chapter\",\"position\":1}")).andExpect(status().isCreated()))
+                .get("id").asString());
+        mvc.perform(post(otherPath + "/scenes").header(HttpHeaders.AUTHORIZATION, "Bearer " + otherToken)
+                .contentType(MediaType.APPLICATION_JSON).content(sceneRequest(otherChapter, "ENDING", "Private scene", null, "")))
+                .andExpect(status().isCreated());
+
+        assertSceneCounts(1, chapter.getId(), 1);
+        asOwner(get("/api/experiences")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+        asOwner(get(otherPath)).andExpect(status().isForbidden());
+        asOwner(get(otherPath + "/chapters")).andExpect(status().isForbidden());
+        asOwner(get(otherPath + "/chapters/" + otherChapter)).andExpect(status().isForbidden());
+        asOwner(get("/api/experiences/" + experience.getId() + "/chapters/" + otherChapter))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(otherPath).header(HttpHeaders.AUTHORIZATION, "Bearer " + otherToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.sceneCount").value(1));
+        mvc.perform(get("/api/experiences/" + experience.getId()))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -428,6 +491,18 @@ class StoryBuilderIntegrationTest {
         for (String collection : List.of(scenes + "/{sceneId}/blocks", scenes + "/{sceneId}/choices")) {
             assertThat(paths.get(collection + "/order").get("put").get("responses").has("200")).isTrue();
         }
+    }
+
+    private void assertSceneCounts(int experienceCount, UUID chapterId, int chapterCount) throws Exception {
+        String path = "/api/experiences/" + experience.getId();
+        asOwner(get(path)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.sceneCount").value(experienceCount));
+        asOwner(get("/api/experiences")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '" + experience.getId() + "')].sceneCount").value(contains(experienceCount)));
+        asOwner(get(path + "/chapters/" + chapterId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.sceneCount").value(chapterCount));
+        asOwner(get(path + "/chapters")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '" + chapterId + "')].sceneCount").value(contains(chapterCount)));
     }
 
     private String scene(String type, String title) throws Exception {

@@ -5,15 +5,15 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.UUID;
 
 public record ChapterResponse(UUID id, UUID experienceId, String title, String description, int position,
-                              @Schema(description = "Unknown (null) until scene persistence exists. Will be derived from actual scenes, never stored as a placeholder.", nullable = true)
-                              Long sceneCount) {
+                              @Schema(description = "Count of actual scenes in this chapter; derived from persisted scene rows.")
+                              long sceneCount) {
 
     public ChapterResponse(UUID id, UUID experienceId, String title, String description, int position) {
-        this(id, experienceId, title, description, position, null);
+        this(id, experienceId, title, description, position, 0);
     }
 
-    static ChapterResponse from(Chapter chapter) {
+    static ChapterResponse from(Chapter chapter, long sceneCount) {
         return new ChapterResponse(chapter.getId(), chapter.getExperience().getId(), chapter.getTitle(),
-                chapter.getDescription(), chapter.getPosition(), null);
+                chapter.getDescription(), chapter.getPosition(), sceneCount);
     }
 }

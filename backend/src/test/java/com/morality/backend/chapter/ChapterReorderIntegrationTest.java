@@ -79,7 +79,7 @@ class ChapterReorderIntegrationTest {
                 .andExpect(jsonPath("$[0].position").value(1))
                 .andExpect(jsonPath("$[1].id").value(first.getId().toString()))
                 .andExpect(jsonPath("$[1].position").value(2))
-                .andExpect(jsonPath("$[0].sceneCount").isEmpty());
+                .andExpect(jsonPath("$[0].sceneCount").value(0));
         assertThat(chapters.findAllByExperience_IdOrderByPositionAsc(experience.getId()))
                 .extracting(Chapter::getId).containsExactly(second.getId(), first.getId());
         assertThat(chapters.findById(first.getId()).orElseThrow().getDescription()).isEqualTo("Original first");

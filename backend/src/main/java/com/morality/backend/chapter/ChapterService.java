@@ -2,6 +2,7 @@ package com.morality.backend.chapter;
 
 import com.morality.backend.experience.Experience;
 import com.morality.backend.experience.ExperienceService;
+import com.morality.backend.story.SceneRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,21 +21,23 @@ public class ChapterService {
 
     private final ChapterRepository chapters;
     private final ExperienceService experiences;
+    private final SceneRepository scenes;
 
-    public ChapterService(ChapterRepository chapters, ExperienceService experiences) {
+    public ChapterService(ChapterRepository chapters, ExperienceService experiences, SceneRepository scenes) {
         this.chapters = chapters;
         this.experiences = experiences;
+        this.scenes = scenes;
     }
 
     public List<ChapterResponse> list(UUID experienceId) {
         experiences.requireOwnedExperience(experienceId);
         return chapters.findAllByExperience_IdOrderByPositionAsc(experienceId)
-                .stream().map(ChapterResponse::from).toList();
+                .stream().map(this::response).toList();
     }
 
     public ChapterResponse get(UUID experienceId, UUID id) {
         experiences.requireOwnedExperience(experienceId);
-        return ChapterResponse.from(findChapter(experienceId, id));
+        return response(findChapter(experienceId, id));
     }
 
     @Transactional
@@ -44,7 +47,7 @@ public class ChapterService {
             throw positionConflict();
         }
         Chapter chapter = new Chapter(experience, request.title().strip(), request.description(), request.position());
-        return ChapterResponse.from(chapters.saveAndFlush(chapter));
+        return response(chapters.saveAndFlush(chapter));
     }
 
     @Transactional
@@ -55,7 +58,7 @@ public class ChapterService {
             throw positionConflict();
         }
         chapter.updateDetails(request.title().strip(), request.description(), request.position());
-        return ChapterResponse.from(chapters.saveAndFlush(chapter));
+        return response(chapters.saveAndFlush(chapter));
     }
 
     @Transactional
@@ -89,7 +92,11 @@ public class ChapterService {
             byId.get(ids.get(index)).moveToPosition(index + 1);
         }
         chapters.flush();
-        return ids.stream().map(id -> ChapterResponse.from(byId.get(id))).toList();
+        return ids.stream().map(id -> response(byId.get(id))).toList();
+    }
+
+    private ChapterResponse response(Chapter chapter) {
+        return ChapterResponse.from(chapter, scenes.countByChapter_Id(chapter.getId()));
     }
 
     private Chapter findChapter(UUID experienceId, UUID id) {

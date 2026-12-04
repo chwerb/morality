@@ -61,7 +61,7 @@ class ExperienceAlignmentIntegrationTest {
                 .andExpect(jsonPath("$.summary").value("A question of loyalty and duty."))
                 .andExpect(jsonPath("$.theme").value("Justice & loyalty"))
                 .andExpect(jsonPath("$.estimatedMinutes").value(20))
-                .andExpect(jsonPath("$.sceneCount").isEmpty())
+                .andExpect(jsonPath("$.sceneCount").value(0))
                 .andReturn().getResponse().getContentAsString();
         String id = json.readTree(response).get("id").asString();
         String path = "/api/experiences/" + id;
@@ -95,7 +95,7 @@ class ExperienceAlignmentIntegrationTest {
                 .andExpect(jsonPath("$.theme").isEmpty()).andExpect(jsonPath("$.estimatedMinutes").isEmpty())
                 .andExpect(jsonPath("$.status").value("DRAFT"))
                 .andExpect(jsonPath("$.chapterCount").value(0)).andExpect(jsonPath("$.characterCount").value(0))
-                .andExpect(jsonPath("$.sceneCount").isEmpty());
+                .andExpect(jsonPath("$.sceneCount").value(0));
         Chapter chapter = chapters.saveAndFlush(new Chapter(experience, "First", null, 1));
         Character character = characters.saveAndFlush(new Character(experience, "Mira", null));
         asOwner(get(path)).andExpect(status().isOk()).andExpect(jsonPath("$.chapterCount").value(1))

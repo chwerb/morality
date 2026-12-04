@@ -2,6 +2,7 @@ package com.morality.backend.chapter;
 
 import com.morality.backend.experience.Experience;
 import com.morality.backend.experience.ExperienceService;
+import com.morality.backend.story.SceneRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,6 +35,7 @@ class ChapterServiceTest {
     @Mock ChapterRepository chapters;
     @Mock ExperienceService experiences;
     @Mock Experience experience;
+    @Mock SceneRepository scenes;
 
     private ChapterService service;
     private final UUID experienceId = UUID.randomUUID();
@@ -42,7 +44,7 @@ class ChapterServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ChapterService(chapters, experiences);
+        service = new ChapterService(chapters, experiences, scenes);
     }
 
     @Test
@@ -156,7 +158,7 @@ class ChapterServiceTest {
         }
 
         assertThatThrownBy(() -> run(operation)).isInstanceOf(AccessDeniedException.class);
-        verifyNoInteractions(chapters);
+        verifyNoInteractions(chapters, scenes);
     }
 
     @Test
@@ -180,7 +182,7 @@ class ChapterServiceTest {
                 new ChapterReorderRequest(List.of(secondId, chapterId)));
 
         assertThat(response).extracting(ChapterResponse::id).containsExactly(secondId, chapterId);
-        assertThat(response).extracting(ChapterResponse::sceneCount).containsOnlyNulls();
+        assertThat(response).extracting(ChapterResponse::sceneCount).containsExactly(0L, 0L);
         verify(experiences).requireOwnedExperienceForUpdate(experienceId);
         verify(chapters, times(2)).flush();
     }

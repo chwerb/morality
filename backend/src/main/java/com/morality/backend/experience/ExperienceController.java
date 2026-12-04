@@ -42,14 +42,14 @@ public class ExperienceController {
     }
 
     @GetMapping
-    @Operation(summary = "List my experiences", description = "Returns only the current writer's experiences, most recently updated first. Includes persistent metadata, lifecycle, real chapter/character counts, and null sceneCount until scene records exist. Not a public catalogue.")
+    @Operation(summary = "List my experiences", description = "Returns only the current writer's experiences, most recently updated first. Includes persistent metadata, lifecycle and counts derived from actual chapter, character and scene rows. Not a public catalogue.")
     @ApiResponse(responseCode = "200", description = "Writer's experiences, possibly empty")
     public List<ExperienceResponse> list() {
         return experiences.list();
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get an experience I own", description = "Returns flat metadata with real chapter/character counts. Fetch chapters and characters from their nested endpoints. Unknown legacy metadata and unavailable sceneCount are null.")
+    @Operation(summary = "Get an experience I own", description = "Returns flat metadata with real chapter, character and scene counts. Fetch chapters and characters from their nested endpoints. Unknown legacy metadata remains null; an empty scene set has count zero.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Experience metadata"),
             @ApiResponse(responseCode = "404", description = "Experience not found", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))

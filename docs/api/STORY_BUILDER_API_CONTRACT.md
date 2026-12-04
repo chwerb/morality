@@ -368,7 +368,7 @@ Normalize these two shapes in the Angular HTTP adapter. Do not treat `ready: fal
 
 ### Compatibility and alignment handoff
 
-Existing Experience, Chapter and Character entities, DTOs and endpoints are unchanged on this branch. Their JWT ownership gate is reused. Database foreign keys and the existing conflict handler make deleting a chapter containing scenes, a referenced character, or an experience with media return `409`; integration tests exercise these behaviors.
+The standalone story-builder source leaves existing Experience, Chapter and Character entities, DTOs and endpoints unchanged and reuses their JWT ownership gate. The combined `integration/wave-2` branch additionally connects management scene-count responses as described below. Database foreign keys and the existing conflict handler make deleting a chapter containing scenes, a referenced character, or an experience with media return `409`; integration tests exercise these behaviors.
 
 Actual count queries are available on `SceneRepository`:
 
@@ -377,7 +377,7 @@ long countByChapter_Id(UUID chapterId);
 long countByChapter_Experience_Id(UUID experienceId);
 ```
 
-They derive counts from scene rows (including zero), not a stored counter. Tests cover creation, moving a scene between chapters in the same experience, and deletion. **Response wiring is pending integration:** the independently compilable API alignment branch still returns `sceneCount: null`. Adding the Scene entity alone does not activate counts. The alignment agent confirmed the combined integration branch must wire these queries into ExperienceService/ChapterService and every applicable DTO mapping, replacing null, and test create/delete-derived response counts. No overlapping edits to their services or response DTOs were made here.
+They derive counts from scene rows (including zero), not a stored counter. **Response wiring is implemented on combined `integration/wave-2`:** ExperienceService/ChapterService use these queries for every list, detail, create/update and chapter-reorder response after ownership validation. HTTP regression tests cover actual scene creation, movement between chapters, deletion, all response paths and cross-writer/wrong-parent isolation. See the [Experience API contract](./EXPERIENCE_API_CONTRACT.md#9-scene-integration-status) and [Wave 2 test report](../reports/WAVE_2_TEST_REPORT.md) for semantics and executed evidence. Historically, the independent API alignment source returned `sceneCount: null`; merely adding Scene entities without this integration wiring did not change its responses.
 
 ### Shared configuration changes
 

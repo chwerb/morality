@@ -3,6 +3,7 @@ package com.morality.backend.experience;
 import com.morality.backend.chapter.ChapterRepository;
 import com.morality.backend.character.CharacterRepository;
 import com.morality.backend.security.CurrentUserService;
+import com.morality.backend.story.SceneRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -20,13 +21,15 @@ public class ExperienceService {
     private final ChapterRepository chapters;
     private final CharacterRepository characters;
     private final CurrentUserService currentUser;
+    private final SceneRepository scenes;
 
     public ExperienceService(ExperienceRepository experiences, ChapterRepository chapters,
-                             CharacterRepository characters, CurrentUserService currentUser) {
+                             CharacterRepository characters, CurrentUserService currentUser, SceneRepository scenes) {
         this.experiences = experiences;
         this.chapters = chapters;
         this.characters = characters;
         this.currentUser = currentUser;
+        this.scenes = scenes;
     }
 
     public List<ExperienceResponse> list() {
@@ -92,7 +95,7 @@ public class ExperienceService {
 
     private ExperienceResponse response(Experience experience) {
         return ExperienceResponse.from(experience, chapters.countByExperience_Id(experience.getId()),
-                characters.countByExperience_Id(experience.getId()));
+                characters.countByExperience_Id(experience.getId()), scenes.countByChapter_Experience_Id(experience.getId()));
     }
 
     private void rejectPublishing(ExperienceRequest request) {

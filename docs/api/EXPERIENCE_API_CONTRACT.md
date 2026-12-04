@@ -2,6 +2,8 @@
 
 Implementation branch: `feature/api-alignment`. This is the backend contract for the frontend integration agent. It supersedes the proposed `/api/studio/experiences` routes in the [Studio handoff](../../frontend/src/app/features/studio/HANDOFF.md): the implemented base is **`/api/experiences`**.
 
+**Combined Wave 2 integration:** on `integration/wave-2`, the story-builder Scene persistence is connected to the management response mappings. Experience and Chapter `sceneCount` values are now non-null numbers derived from actual rows, including zero for empty sets. The standalone alignment commit historically returned null before this wiring; section 9 records the distinction.
+
 ## 1. Scope and conventions
 
 - Development backend origin: `http://localhost:8080`. Paths below are relative to that origin; use the application's same-origin/proxy configuration when integrating Angular.
@@ -9,7 +11,7 @@ Implementation branch: `feature/api-alignment`. This is the backend contract for
 - IDs are UUID strings, not fixture slugs. Timestamps are ISO 8601 UTC instants; clients must not depend on a fixed number of fractional digits.
 - Collections are flat JSON arrays, possibly `[]`; there is no pagination, search query contract or collection envelope in this version.
 - All Experience, Chapter and Character endpoints below require JWT bearer authentication **and experience ownership**. These are writer management endpoints, not a public catalogue.
-- No narrative engine, Scene persistence, public catalogue, playback/session creation, publication workflow, asset upload or published snapshot/versioning is implemented by this alignment.
+- This alignment alone adds no narrative engine, public catalogue, playback/session creation, publication workflow or published snapshot/versioning. The combined Wave 2 branch also includes the separately documented [story-builder and media API](./STORY_BUILDER_API_CONTRACT.md), including Scene persistence and asset upload.
 - Swagger UI: `/swagger` (redirects to Swagger UI); OpenAPI JSON: `/api-docs`.
 
 ## 2. Authentication and authorization
@@ -108,11 +110,11 @@ The same flat DTO is returned by create, get, update and each list element:
   "status": "DRAFT",
   "chapterCount": 2,
   "characterCount": 1,
-  "sceneCount": null
+  "sceneCount": 0
 }
 ```
 
-`chapterCount` and `characterCount` are read-only counts of actual related records, not persisted client estimates. `sceneCount` is explicitly `null` because Scene records do not yet exist. **Do not convert `null` into a claim of zero scenes**, a fabricated scene count, or proof that a narrative is safe to delete. When Scene persistence is implemented, this field must derive from real Scene records; it must not become a manually maintained metadata column.
+`chapterCount`, `characterCount` and `sceneCount` are read-only counts of actual related records, not persisted client estimates. On the combined Wave 2 branch, `sceneCount` is computed through the scene's Chapter and Experience relationships, with numeric zero only when no matching scenes exist. Counts do not replace backend deletion/reference checks. No manually maintained scene-count column exists. A client interoperating with the earlier standalone alignment API must still treat its historical null as unavailable, never silently as zero.
 
 `createdAt` and `updatedAt` describe Experience persistence events. Do not treat `updatedAt` as an aggregate revision or optimistic concurrency token; this API does not expose ETags/revision preconditions. Refetch after nested mutations when assembling a workspace.
 
@@ -148,11 +150,11 @@ Response:
   "title": "The arrival",
   "description": "The ferryman offers a bargain.",
   "position": 1,
-  "sceneCount": null
+  "sceneCount": 0
 }
 ```
 
-`sceneCount` has the same unavailable/derived-later meaning as on Experience. Neither chapter CRUD nor reorder changes scene graph links. A chapter cannot be moved to another Experience through metadata updates.
+`sceneCount` counts actual scenes belonging to this Chapter on the combined Wave 2 branch. Neither chapter CRUD nor reorder changes scene graph links. A chapter cannot be moved to another Experience through metadata updates.
 
 ### Character request and response
 
@@ -218,7 +220,7 @@ Authorization: Bearer <accessToken>
     "status":"DRAFT",
     "chapterCount":0,
     "characterCount":0,
-    "sceneCount":null
+    "sceneCount":0
   }
 ]
 ```
@@ -286,7 +288,7 @@ Successful `200` body:
     "title":"The bargain",
     "description":null,
     "position":1,
-    "sceneCount":null
+    "sceneCount":0
   },
   {
     "id":"30000000-0000-0000-0000-000000000001",
@@ -294,7 +296,7 @@ Successful `200` body:
     "title":"The arrival",
     "description":"The ferryman offers a bargain.",
     "position":2,
-    "sceneCount":null
+    "sceneCount":0
   }
 ]
 ```
@@ -408,7 +410,7 @@ Source: [Studio models](../../frontend/src/app/features/studio/models/studio.mod
 | Experience `id`, `title`, `description`, `summary`, `theme`, `estimatedMinutes`, `updatedAt` | Same names | Metadata can be null for legacy records; do not invent persisted content. Optional descriptions can be normalized to empty strings for text controls |
 | `status: 'draft' \| 'published'` | Uppercase `DRAFT` / `PUBLISHED` | Explicit enum mapping on read; do not send status in metadata forms |
 | `chapterCount`, `characterCount` | Same names, derived from actual records | Display returned totals/refetch after mutations |
-| Experience/Chapter `sceneCount: number` | `number \| null`, currently null | Existing non-null Angular types/UI require explicit unknown/unavailable handling; do not silently use zero |
+| Experience/Chapter `sceneCount: number` | Actual database-derived count on combined Wave 2; earlier standalone alignment returned null | Display the actual count; retain explicit unavailable handling if interoperating with the historical standalone API |
 | `StudioExperience.chapters` | Separate `GET /api/experiences/{id}/chapters` | Compose workspace from metadata plus child lists; backend detail is not a nested aggregate |
 | `StudioExperience.characters` | Separate `GET /api/experiences/{id}/characters` | Same composition rule |
 | Chapter `id`, `title`, `description`, `position` | Same names; response also has `experienceId` | Preserve current position on edit; choose unused positive position on create (e.g. current max + 1), then handle `409` by refetching |
@@ -462,7 +464,7 @@ Implications:
 
 - Obtain a real JWT, then load the writer-only list and compose workspace metadata/chapters/characters.
 - Verify create/edit/reload retains summary, theme, duration and role; legacy omissions preserve newly stored fields/roles.
-- Handle uppercase API enums, nullable legacy metadata and unknown scene counts explicitly.
+- Handle uppercase API enums, nullable legacy metadata and actual scene counts explicitly; do not synthesize counts from fixture data.
 - Use single-request atomic reorder and handle invalid/stale membership plus position conflicts.
 - Preserve form values after failed saves; normalize both error shapes and `204` deletion responses.
 - Verify foreign-owner operations fail and wrong-parent child routes cannot access/mutate children.
@@ -470,16 +472,10 @@ Implications:
 
 Backend validation execution and environment-specific migration results belong to the implementation handoff; this contract describes behavior and does not claim that a persistent deployment was migrated.
 
-## 9. Scene integration handoff
+## 9. Scene integration status
 
-**Current alignment-branch status:** Experience and Chapter responses always contain `sceneCount: null`. There is no Scene dependency in this branch. Merging a Scene entity/table alone does not change these mappings or make counts available.
+**Historical standalone alignment commit:** returned `sceneCount: null` and had no Scene dependency. This remains the correct description of that independent source commit, not the combined branch.
 
-The coordinated story-builder branch supplies `SceneRepository.countByChapter_Id(UUID)` and `countByChapter_Experience_Id(UUID)`, with Scene ownership reached through `scenes.chapter_id -> chapters.experience_id`. After both features are combined, the integration branch must:
+**Implemented on combined `integration/wave-2`:** `ExperienceService` and `ChapterService` use the story-builder repository's `countByChapter_Experience_Id(UUID)` and `countByChapter_Id(UUID)`. Scene membership follows `scenes.chapter_id -> chapters.experience_id`. Every list, detail, create and update mapping includes actual counts; chapter reorder responses use the same mapping. Existing ownership gates execute before the queries. Counts are not persisted separately.
 
-1. Inject the Scene repository into the response-building services and replace the null mappings in `ExperienceResponse` and `ChapterResponse` with those real database counts.
-2. Apply this mapping consistently to all response paths, including lists, detail, create/update and chapter reorder. Keep existing ownership gates before querying counts.
-3. Return numeric `0` only for actual empty scene sets; never add a stored count column or synthesize scene records.
-4. Add regression tests showing scene create/delete changes the corresponding Experience/Chapter counts and that other writers cannot read the resources/counts.
-5. Update this contract and Swagger when wiring is implemented and verified. Until then, frontend adapters must retain the unavailable/null state.
-
-This cross-branch wiring is an integration follow-up, not functionality claimed by this standalone alignment commit.
+HTTP regression coverage exercises empty/new records, scene creation, movement between Chapters of the same Experience, deletion, metadata update responses, chapter reorder responses and owner/parent isolation. Actual executed test results are recorded in the [Wave 2 test report](../reports/WAVE_2_TEST_REPORT.md), not inferred from this contract. Production PostgreSQL/deployment verification remains a separate requirement.
