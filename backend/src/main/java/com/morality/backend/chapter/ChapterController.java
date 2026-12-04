@@ -80,6 +80,18 @@ public class ChapterController {
         return chapters.update(experienceId, id, request);
     }
 
+    @PutMapping("/reorder")
+    @Operation(summary = "Atomically reorder all chapters", description = "Send every chapter ID exactly once in the desired order. Assigns contiguous positions 1..N in one transaction, including safe swaps. An empty list is valid only when the experience has no chapters. Chapter mutations are serialized for this experience; a stale membership list is rejected without changes.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "All chapters in the new order"),
+            @ApiResponse(responseCode = "400", description = "Missing list, duplicate/null IDs, or the list does not match the experience's complete chapter set", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "Concurrent write or persistence conflict; no partial reorder is committed", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public List<ChapterResponse> reorder(@PathVariable UUID experienceId,
+                                         @Valid @RequestBody ChapterReorderRequest request) {
+        return chapters.reorder(experienceId, request);
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete a chapter", description = "Requires ownership of the parent experience. Does not renumber the remaining chapters.")
     @ApiResponses({
