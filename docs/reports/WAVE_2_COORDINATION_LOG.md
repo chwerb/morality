@@ -18,7 +18,7 @@ The coordinator is making only an independent deployment correction: required JW
 | --- | --- | --- | --- |
 | Agent 2: API alignment | Agent 3: persistent Studio | Draft flat Experience/Chapter/Character DTOs, metadata, uppercase narrative roles, atomic chapter reorder | Integrate the finalized backend contract before the HTTP adapter. |
 | Agent 1: authentication UI | Agent 3: authenticated Studio | Draft auth service, guards, interceptor, route/provider/layout wiring | Integrate auth before the persistent adapter; verify one canonical registration of guards/interceptor. |
-| Agents 1 and 3 | Shared frontend files | Both live worktrees change root routes, route tests, application providers, Angular proxy configuration and Studio layout; persistent Studio contains a copied auth draft | Establish identical-source provenance; do not blindly accept either complete side or duplicate auth services. |
+| Agents 1 and 3 | Shared frontend files | Agent 3 confirms the overlap is an intentional copy of Agent 1-approved auth files for build/live testing, not competing services | Prefer Agent 1's canonical commit as Studio's ancestor, followed by a Studio-only commit; verify ancestry and retain Studio-specific tests. |
 | Agent 2 and Agent 4 | Shared backend properties | Alignment adds strict numeric/enum parsing; builder changes multipart allowance and media root | Preserve both independent behaviors when the committed diffs arrive. |
 | Agent 4: story builder | Alignment DTOs and Studio totals | Draft scenes exist, while alignment Experience/Chapter scene counts remain null pending Scene implementation | Derive real database counts after builder integration; never invent zero or persist client counts. |
 | Agent 4: persistent media | Compose/storage configuration | Metadata stored in PostgreSQL; bytes under configurable storage root | Keep container storage root aligned with the existing persistent media mount. |
@@ -81,20 +81,22 @@ These are potential semantic or textual conflicts in uncommitted drafts. **No me
 
 ### Agent 3 — `feature/persistent-studio`
 
-**State:** branch tip equals baseline; substantial uncommitted adapter/UI work and copied auth draft; source-session context is error, not completed.
+**State:** initial audit saw an error-state source turn. Agent 3 now reports resumed work and intentional reuse of Agent 1-approved auth files. Local branch tip still equals baseline at this follow-up check; committed delivery remains pending.
 
 **Affected areas:** Studio repository token/HTTP implementation/models/error adapter; dashboard/workspace/chapter/character pages/forms/tests; shared routes/providers/proxy/layout/auth files.
 
 **Required work:**
 
-- Complete the interrupted/error-state work and produce a scoped, committed handoff with exact SHA and clean status.
-- Resolve auth-copy provenance with Agent 1 before committing: document identical imports or remove duplicate source responsibility without losing either implementation. Do not create two auth stores, guards or interceptors.
+- Finish the resumed work and produce a scoped, committed handoff with exact SHA and clean status.
+- Prefer Agent 1's canonical auth commit as an ancestor, then commit only the Studio diff. No dependency-only branch is required. Verify ancestry with `git merge-base --is-ancestor <auth-sha> <studio-sha>` and review `<auth-sha>..<studio-sha>` for the scoped Studio delta. Preserve Studio-specific route-test fixtures. If the dirty Studio tree prevents a safe fast-forward, preserve it and coordinate a non-destructive alternative; do not discard work or force the operation.
 - Use the finalized `/api/experiences` contract; map uppercase enums, nullable metadata, flat responses and `204` deletions. Assemble aggregate pages from actual responses; refetch after nested writes where needed.
 - Remove production mock fallback. Surface real backend failures through safe retry/error states while preserving unsaved input; test both ApiError and ProblemDetail.
 - Use the single atomic chapter-reorder endpoint; do not simulate ordering via multiple writes. Refresh/reconcile on 400 stale membership or 409 conflict.
 - Keep unknown scene totals truthful and rely on backend reference checks for deletion. Do not infer safe deletion from null totals.
 
 **Required evidence:** production build, unit/HTTP adapter/component/router checks; browser registration/login followed by real CRUD/reorder; reload persistence; two-writer ownership failures; backend-error display and no-fallback tests. Use dedicated records and record exact commands.
+
+**Resumed-work update (author-reported, not rerun by integration):** Agent 3 reports an earlier production build and 161 Angular tests passing, plus live PostgreSQL UI CRUD/order/roles/refresh checks. Delete/error checks are still being finished. The author confirms alignment with the finalized `/api/experiences` contract and intends to commit/publish the delivery without a main merge. Request exact auth and Studio SHAs, final test commands/results and the backend alignment SHA used for live checks. These claims do not replace final committed-source integration verification. The integration coordinator has not pushed or modified source branches.
 
 ### Agent 4 — `feature/story-builder-api`
 
