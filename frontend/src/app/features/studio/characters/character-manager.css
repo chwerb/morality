@@ -1,0 +1,38 @@
+.character-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.character-card header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.character-card header > div {
+  min-width: 0;
+}
+.initial {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  height: 48px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  font-size: var(--font-xl);
+}
+.character-card .eyebrow {
+  font-size: var(--font-xs);
+  letter-spacing: 1px;
+  margin-bottom: var(--space-2);
+}
+.character-card p {
+  margin-top: 0;
+}
+.description {
+  flex: 1;
+}
+.character-card footer {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-4);
+}

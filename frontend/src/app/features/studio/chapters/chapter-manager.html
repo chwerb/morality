@@ -1,0 +1,136 @@
+@if (state.loading()) {
+  <app-studio-state kind="loading" title="Loading chapters…" />
+} @else if (state.error()) {
+  <a class="back" routerLink="/studio/experiences">← All experiences</a>
+  <app-studio-state
+    kind="error"
+    title="Chapters unavailable"
+    [description]="state.error()"
+    (retry)="state.reload()"
+  />
+} @else if (state.experience(); as experience) {
+  <app-workspace-nav [experience]="experience" />
+  <div class="section-header">
+    <div>
+      <h2>Chapters</h2>
+      <p class="text-muted">Give your narrative a structure, one chapter at a time.</p>
+    </div>
+    <button
+      class="btn btn-primary"
+      type="button"
+      [disabled]="state.busy() || editor() !== undefined"
+      (click)="open(null)"
+    >
+      + Add chapter
+    </button>
+  </div>
+  @if (state.actionError()) {
+    <p class="notice error" role="alert">{{ state.actionError() }} Please try again.</p>
+  }
+  @if (state.notice()) {
+    <p class="notice success" role="status">{{ state.notice() }}</p>
+  }
+  @if (editor() !== undefined) {
+    <section class="card editor" aria-labelledby="chapter-editor-heading">
+      <div class="section-header">
+        <h3 id="chapter-editor-heading">{{ editor() ? 'Edit chapter' : 'New chapter' }}</h3>
+      </div>
+      <app-chapter-form
+        [value]="editor() ?? null"
+        [saving]="state.busy()"
+        (saved)="save($event)"
+        (cancelled)="editor.set(undefined)"
+      />
+    </section>
+  }
+  @if (removing(); as chapter) {
+    <section class="card editor" aria-labelledby="remove-chapter-heading">
+      <h3 id="remove-chapter-heading">Remove “{{ chapter.title }}”?</h3>
+      <p class="text-muted">This empty chapter will be removed from the experience.</p>
+      <div class="form-actions">
+        <button class="btn btn-danger" type="button" [disabled]="state.busy()" (click)="remove()">
+          {{ state.busy() ? 'Removing…' : 'Remove chapter' }}</button><button
+          class="btn btn-outline"
+          type="button"
+          [disabled]="state.busy()"
+          (click)="removing.set(null)"
+        >
+          Keep chapter
+        </button>
+      </div>
+    </section>
+  }
+  @if (!experience.chapters.length) {
+    <app-studio-state
+      title="The first chapter is waiting"
+      description="Add a chapter to start organizing this experience."
+    />
+  } @else {
+    <ol class="chapter-list" aria-label="Chapters in order" [attr.aria-busy]="state.busy()">
+      @for (chapter of experience.chapters; track chapter.id; let index = $index) {
+        <li class="card chapter-row">
+          <span class="chapter-number" aria-hidden="true">{{
+            chapter.position.toString().padStart(2, '0')
+          }}</span>
+          <div class="chapter-details">
+            <h3>{{ chapter.title }}</h3>
+            @if (chapter.description) {
+              <p class="text-muted preserve-lines">{{ chapter.description }}</p>
+            }
+            <p class="meta">{{ chapter.sceneCount }} scenes</p>
+          </div>
+          <div class="actions">
+            <button
+              class="btn btn-outline"
+              type="button"
+              [disabled]="state.busy() || editor() !== undefined || !!removing() || index === 0"
+              (click)="move(index, -1)"
+              [attr.aria-label]="'Move ' + chapter.title + ' up'"
+            >
+              ↑
+            </button>
+            <button
+              class="btn btn-outline"
+              type="button"
+              [disabled]="
+                state.busy() ||
+                editor() !== undefined ||
+                !!removing() ||
+                index === experience.chapters.length - 1
+              "
+              (click)="move(index, 1)"
+              [attr.aria-label]="'Move ' + chapter.title + ' down'"
+            >
+              ↓
+            </button>
+            <button
+              class="btn btn-outline"
+              type="button"
+              [disabled]="state.busy() || editor() !== undefined || !!removing()"
+              (click)="open(chapter)"
+              [attr.aria-label]="'Edit ' + chapter.title"
+            >
+              Edit
+            </button>
+            <button
+              class="btn btn-outline"
+              type="button"
+              [disabled]="
+                state.busy() || editor() !== undefined || !!removing() || chapter.sceneCount > 0
+              "
+              (click)="removing.set(chapter)"
+              [attr.aria-label]="'Remove ' + chapter.title"
+              [attr.aria-describedby]="chapter.sceneCount ? 'chapter-removal-hint' : null"
+            >
+              Remove
+            </button>
+          </div>
+        </li>
+      }
+    </ol>
+    <p class="meta removal-hint" id="chapter-removal-hint">
+      Chapters containing scenes cannot be removed. Chapter order organizes the workspace; it does
+      not define narrative branching.
+    </p>
+  }
+}
