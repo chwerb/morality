@@ -59,9 +59,9 @@ public class ExperienceController {
     }
 
     @PostMapping
-    @Operation(summary = "Create an experience", description = "Assigns ownership to the authenticated writer and status DRAFT. Optional summary, theme and estimatedMinutes are persisted. PUBLISHED is rejected: no publishing workflow is implemented.")
+    @Operation(summary = "Create an experience", description = "Assigns ownership to the authenticated writer and status DRAFT. Optional summary, theme and estimatedMinutes are persisted. PUBLISHED is rejected; use the publication endpoint after authoring.")
     @ApiResponse(responseCode = "201", description = "Experience created; Location identifies the resource")
-    @ApiResponse(responseCode = "409", description = "Publishing requested but not available", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Metadata writes cannot publish; use the publication endpoint", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     public ResponseEntity<ExperienceResponse> create(@Valid @RequestBody ExperienceRequest request) {
         ExperienceResponse response = experiences.create(request);
         return ResponseEntity.created(URI.create("/api/experiences/" + response.id())).body(response);
@@ -71,7 +71,7 @@ public class ExperienceController {
     @Operation(summary = "Replace experience metadata", description = "Replaces title and description. Null/omitted summary, theme and estimatedMinutes preserve existing values for legacy compatibility. Ownership and lifecycle cannot be changed. PUBLISHED is rejected; DRAFT is only a compatibility assertion and never demotes published content.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Experience updated"),
-            @ApiResponse(responseCode = "409", description = "Publishing requested but not available", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "Metadata writes cannot publish; use the publication endpoint", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "Experience not found", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     })
     public ExperienceResponse update(@PathVariable UUID id, @Valid @RequestBody ExperienceRequest request) {
@@ -79,11 +79,11 @@ public class ExperienceController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Delete an empty experience", description = "Chapters and characters must be deleted explicitly first. No content is cascade-deleted.")
+    @Operation(summary = "Delete an empty experience", description = "Chapters and characters must be deleted explicitly first. Published experiences cannot be deleted.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Experience deleted"),
             @ApiResponse(responseCode = "404", description = "Experience not found", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class))),
-            @ApiResponse(responseCode = "409", description = "Experience still has dependent content", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            @ApiResponse(responseCode = "409", description = "Published experience or existing dependent content", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     })
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         experiences.delete(id);

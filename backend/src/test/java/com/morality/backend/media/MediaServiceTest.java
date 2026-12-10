@@ -43,7 +43,7 @@ class MediaServiceTest {
 
     @Test
     void rejectsOtherWriterBeforeStoringBytesOrQueryingMetadata() throws Exception {
-        when(experiences.requireOwnedExperience(experienceId)).thenThrow(new AccessDeniedException("Not owner"));
+        when(experiences.requireOwnedExperienceForUpdate(experienceId)).thenThrow(new AccessDeniedException("Not owner"));
         assertThatThrownBy(() -> service.upload(experienceId, file())).isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(media);
         try (var files = Files.list(directory)) { assertThat(files.toList()).isEmpty(); }
@@ -51,7 +51,7 @@ class MediaServiceTest {
 
     @Test
     void failedMetadataSaveRemovesUploadedFile() throws Exception {
-        when(experiences.requireOwnedExperience(experienceId)).thenReturn(experience);
+        when(experiences.requireOwnedExperienceForUpdate(experienceId)).thenReturn(experience);
         when(media.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("Gone parent"));
         assertThatThrownBy(() -> service.upload(experienceId, file())).isInstanceOf(DataIntegrityViolationException.class);
         try (var files = Files.list(directory)) { assertThat(files.toList()).isEmpty(); }
@@ -59,7 +59,7 @@ class MediaServiceTest {
 
     @Test
     void outerTransactionRollbackRemovesUploadedFile() throws Exception {
-        when(experiences.requireOwnedExperience(experienceId)).thenReturn(experience);
+        when(experiences.requireOwnedExperienceForUpdate(experienceId)).thenReturn(experience);
         when(experience.getId()).thenReturn(experienceId);
         when(media.saveAndFlush(any())).thenAnswer(invocation -> {
             MediaAsset result = invocation.getArgument(0);

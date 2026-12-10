@@ -1,6 +1,6 @@
 package com.morality.backend.experience;
 
-/** Lifecycle vocabulary only: publication requires a future validated publishing workflow. */
+/** Publication lifecycle; PUBLISHED does not imply the current draft matches the latest release. */
 public enum ExperienceStatus {
     DRAFT,
     PUBLISHED

@@ -1,4 +1,4 @@
-﻿# Publishing API (MOR-047–051)
+# Publishing API (MOR-047–051)
 
 All IDs are UUIDs, timestamps are ISO-8601 UTC, and paths are relative to the API origin.
 Let E be `/api/experiences/{experienceId}`, and P be `/api/public/experiences`.
@@ -49,3 +49,47 @@ image to store secrets. Older referenced media remains accessible by URL.
 Draft endpoints and uploads remain authenticated.
 
 No playback, sessions, decision tracking, analytics or public graph API is included.
+
+## Storage and deployment
+
+The PostgreSQL model has two additive tables. Each row in `published_story_versions`
+holds a stable UUID, an experience-local version number, a timestamp, public
+metadata columns and a private JSON snapshot (stored as text, with
+`schemaVersion: 1`). The snapshot includes the saved authoring metadata, ordered
+chapters, characters, start scene, scenes and appearance, blocks and appearance,
+and choices and their destinations. Graph IDs are values in the snapshot, not
+foreign keys to mutable draft rows. A future session should store a foreign key
+to the **version UUID** and use only that version's snapshot for playback/replay.
+The catalogue projects metadata columns without loading or serializing the snapshot.
+
+Publishing and draft mutations use the existing pessimistic experience-row
+lock in Spring transactions. Under that lock publication revalidates, copies
+the draft, inserts the version and its media links, and records PUBLISHED in
+one commit. Authoring continues on the same mutable draft. There is no optimistic
+form-revision check; this does not prevent one stale form from overwriting another.
+Multi-request authoring workflows still consist of separate commits.
+
+`published_story_media` has foreign keys to the version and the original media
+asset. Any retained reference prevents deletion before file cleanup. Asset
+replacement means uploading a new asset/key and editing the draft reference.
+The migration adds database guards against changing/deleting version rows and
+media links and against overwriting asset metadata. Keep the media directory
+persistent and under application control; the database cannot protect files
+changed or removed directly on disk.
+
+**Existing installation:** stop backend writers; back up PostgreSQL and the
+media volume together. Against the existing Studio database, run from the repository root:
+
+```sh
+psql -v ON_ERROR_STOP=1 -f backend/src/main/resources/db/migration/manual/V003__publish_story_versions.sql
+```
+
+Supply the normal PostgreSQL connection parameters/environment for that database.
+Deploy/restart the backend only after the migration succeeds. No drafts are
+backfilled as publications and no volume reset is needed. On an empty database,
+first initialize the normal Studio schema with Hibernate (keep traffic disabled),
+then apply the same SQL for the database guards. The repository has no automatic
+migration runner.
+
+The public catalogue is currently unpaginated. No public graph, historical
+version browser, unpublish operation or media garbage collector is included.

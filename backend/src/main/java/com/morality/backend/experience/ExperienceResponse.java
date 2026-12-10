@@ -16,7 +16,7 @@ public record ExperienceResponse(
         @Schema(description = "Unknown legacy summary is null.", nullable = true) String summary,
         @Schema(description = "Free-text theme; unknown legacy theme is null.", nullable = true) String theme,
         @Schema(description = "Estimated whole minutes; unknown legacy duration is null.", nullable = true) Integer estimatedMinutes,
-        @Schema(description = "Persisted lifecycle. New/legacy experiences are DRAFT; publishing is not implemented.") ExperienceStatus status,
+        @Schema(description = "PUBLISHED once a release exists. These metadata fields still describe the working draft.") ExperienceStatus status,
         long chapterCount,
         long characterCount,
         @Schema(description = "Count of actual scenes in this experience; derived from persisted scene rows.") long sceneCount
