@@ -215,13 +215,18 @@ export class SceneDesignerComponent {
   protected saveScene() {
     this.sceneForm.markAllAsTouched();
     const address = this.address();
-    if (!address || this.sceneForm.invalid || this.busy()) return;
+    const scene = this.scene();
+    if (!address || !scene || this.sceneForm.invalid || this.busy()) return;
+    const title = this.sceneForm.controls.title.value.trim();
+    const before = appearanceValues(scene.appearance);
+    const after = this.sceneForm.controls.appearance.getRawValue();
+    const appearance: Appearance = Object.fromEntries(
+      (Object.keys(after) as (keyof Appearance)[])
+        .filter((key) => after[key] !== before[key])
+        .map((key) => [key, after[key] === '' ? null : after[key]]),
+    );
     this.mutate(
-      this.api.saveScene(
-        address,
-        this.sceneForm.controls.title.value.trim(),
-        this.sceneAppearance(),
-      ),
+      this.api.saveScene(address, { title: title === scene.title ? undefined : title, appearance }),
       (scene) => this.setScene(scene),
       'Scene saved.',
     );

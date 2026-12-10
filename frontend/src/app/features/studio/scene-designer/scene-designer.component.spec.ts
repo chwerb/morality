@@ -208,6 +208,27 @@ describe('Scene designer workspace', () => {
     revokeUrl.mockRestore();
   });
 
+  it('saves only intentional appearance changes on top of the latest scene', () => {
+    http.expectOne(url).flush({ ...scene, appearance: { textColor: '#ABCDEF', spacing: 12 } });
+    http.expectOne(url + '/blocks').flush([]);
+    harness.detectChanges();
+    fill('[formControlName="textColor"]', '');
+    click('Save scene');
+    http.expectOne({ method: 'GET', url }).flush({
+      ...scene,
+      title: 'Fresh title',
+      positionX: 20,
+      appearance: { textColor: '#ABCDEF', spacing: 28 },
+    });
+    const save = http.expectOne({ method: 'PUT', url });
+    expect(save.request.body).toMatchObject({
+      title: 'Fresh title',
+      positionX: 20,
+      appearance: { textColor: null, spacing: 28 },
+    });
+    save.flush({ ...scene, ...save.request.body });
+  });
+
   it('edits a saved block, uses atomic reorder, and deletes only after confirmation', () => {
     const block: SceneBlock = {
       id: 'title',

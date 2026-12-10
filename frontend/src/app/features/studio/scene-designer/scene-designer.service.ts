@@ -19,18 +19,21 @@ export class SceneDesignerService {
     return this.http.get<Scene>(this.url(address));
   }
 
-  saveScene(address: SceneAddress, title: string, appearance: Appearance | null) {
+  saveScene(address: SceneAddress, edits: { title?: string; appearance: Appearance }) {
     // The API has no PATCH or revision token. Refresh graph-owned fields before the full PUT.
     return this.scene(address).pipe(
-      switchMap(({ chapterId, type, positionX, positionY, nextSceneId }) => {
+      switchMap(({ chapterId, title, type, positionX, positionY, nextSceneId, appearance }) => {
+        const mergedAppearance = { ...appearance, ...edits.appearance };
         const input: SceneRequest = {
           chapterId,
-          title,
+          title: edits.title ?? title,
           type,
           positionX,
           positionY,
           nextSceneId,
-          appearance,
+          appearance: Object.values(mergedAppearance).some((value) => value != null)
+            ? mergedAppearance
+            : null,
         };
         return this.http.put<Scene>(this.url(address), input);
       }),

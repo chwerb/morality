@@ -22,7 +22,9 @@ describe('SceneDesignerService', () => {
   afterEach(() => http.verify());
 
   it('refreshes graph fields before replacing the scene, without sending response-only fields', async () => {
-    const pending = firstValueFrom(api.saveScene(address, 'Updated', { spacing: 0 }));
+    const pending = firstValueFrom(
+      api.saveScene(address, { title: 'Updated', appearance: { spacing: 0, fontSize: null } }),
+    );
     const graphFields = {
       chapterId: 'updated-chapter',
       type: 'REVEAL',
@@ -30,14 +32,18 @@ describe('SceneDesignerService', () => {
       positionY: -10,
       nextSceneId: 'next',
     };
-    http
-      .expectOne({ method: 'GET', url })
-      .flush({ ...address, id: 'scene', title: 'Original', ...graphFields });
+    http.expectOne({ method: 'GET', url }).flush({
+      ...address,
+      id: 'scene',
+      title: 'Original',
+      ...graphFields,
+      appearance: { backgroundColor: '#191919', fontSize: 20, spacing: 12 },
+    });
     const save = http.expectOne({ method: 'PUT', url });
     expect(save.request.body).toEqual({
       ...graphFields,
       title: 'Updated',
-      appearance: { spacing: 0 },
+      appearance: { backgroundColor: '#191919', spacing: 0, fontSize: null },
     });
     save.flush({ ...save.request.body, id: 'scene', experienceId: 'experience' });
     expect((await pending).title).toBe('Updated');
