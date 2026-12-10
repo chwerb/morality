@@ -1,54 +1,64 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import { MOCK_EXPERIENCES } from './experience.mock';
 import { ExperienceService } from './experience.service';
 
 describe('ExperienceService', () => {
   let service: ExperienceService;
+  let http: HttpTestingController;
 
   beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     service = TestBed.inject(ExperienceService);
+    http = TestBed.inject(HttpTestingController);
   });
 
-  it('searches titles, descriptions and themes without case or surrounding whitespace affecting results', () => {
-    expect(service.filter({ query: '  ROOTS OF EVIL  ' }).map((item) => item.id)).toEqual([
-      'the-roots-of-evil',
-    ]);
-    expect(service.filter({ query: 'remote coast' }).map((item) => item.id)).toEqual([
-      'the-last-light',
-    ]);
-    expect(service.filter({ query: 'identity' }).map((item) => item.id)).toEqual([
-      'the-other-self',
-    ]);
+  afterEach(() => http.verify());
+
+  it('reads the anonymous catalogue with no unsupported query parameters', async () => {
+    const response = firstValueFrom(service.list());
+    const request = http.expectOne('/api/public/experiences');
+    expect(request.request.method).toBe('GET');
+    request.flush(MOCK_EXPERIENCES);
+    await expect(response).resolves.toEqual(MOCK_EXPERIENCES);
   });
 
-  it('combines search, theme and inclusive duration filters', () => {
+  it.each([404, 410])('resolves a %i detail response as no longer available', async (status) => {
+    const id = MOCK_EXPERIENCES[0].id;
+    const response = firstValueFrom(service.getById(id));
+    http.expectOne('/api/public/experiences/' + id).flush(null, { status, statusText: 'Gone' });
+    await expect(response).resolves.toBeNull();
+  });
+
+  it('treats legacy fixture links as unavailable without calling the API', async () => {
+    await expect(firstValueFrom(service.getById('the-roots-of-evil'))).resolves.toBeNull();
+    http.expectNone(() => true);
+  });
+
+  it('combines summary search, theme and duration; does not treat missing duration as zero', () => {
+    const [first, second] = MOCK_EXPERIENCES;
+    const entries = [{ ...first, title: 'Untimed', estimatedMinutes: null }, second, first];
+    const filters = {
+      query: ' SIGNAL ',
+      theme: 'Sacrifice',
+      maxDuration: 20,
+      sort: 'shortest',
+    } as const;
+    expect(service.filter(entries, filters)).toEqual([first]);
+    expect(service.filter(entries, { ...filters, query: '', theme: '', maxDuration: 0 })).toEqual([
+      first,
+      second,
+      entries[0],
+    ]);
     expect(
-      service
-        .filter({ query: 'light', theme: 'Sacrifice', maxDuration: 20 })
-        .map((item) => item.id),
-    ).toEqual(['the-last-light']);
-    expect(service.filter({ query: 'light', theme: 'Justice', maxDuration: 20 })).toEqual([]);
-    expect(service.filter({ theme: 'Ethics', maxDuration: 30 }).map((item) => item.id)).toEqual([
-      'the-last-light',
-    ]);
-  });
-
-  it('handles empty and unmatched searches', () => {
-    expect(service.filter({ query: '   ' })).toHaveLength(service.experiences().length);
-    expect(service.filter({ query: 'no-such-story' })).toEqual([]);
-  });
-
-  it('sorts results without changing the source catalogue', () => {
-    const originalIds = service.experiences().map((item) => item.id);
-    const durations = service.filter({ sort: 'shortest' }).map((item) => item.durationMinutes);
-    expect(durations).toEqual([20, 25, 30, 35, 45, 50]);
-    expect(service.filter({ sort: 'title' })[0].title).toBe('A Perfect Order');
-    expect(service.experiences().map((item) => item.id)).toEqual(originalIds);
-  });
-
-  it('returns featured experiences and safely handles an unknown identifier', () => {
-    expect(service.featuredExperiences()).toHaveLength(3);
-    expect(service.featuredExperiences().every((item) => item.featured)).toBe(true);
-    expect(service.getById('the-roots-of-evil')?.title).toBe('The Roots of Evil');
-    expect(service.getById('missing')).toBeUndefined();
+      service.filter(entries, { query: '', theme: '', maxDuration: 0, sort: 'featured' }),
+    ).toEqual(entries);
+    expect(
+      service.filter(entries, { query: '', theme: '', maxDuration: 0, sort: 'title' }),
+    ).toEqual([first, second, entries[0]]);
   });
 });

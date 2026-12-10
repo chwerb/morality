@@ -1,56 +1,75 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { RouterTestingHarness } from '@angular/router/testing';
-import { PublicLayout } from '../../../layouts/public-layout/public-layout';
-import { EXPERIENCE_ROUTES } from '../experiences.routes';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
+import { MOCK_EXPERIENCES } from '../experience.mock';
+import { ExperienceDetails } from './experience-details';
 
-describe('ExperienceDetails routing within PublicLayout', () => {
+describe('ExperienceDetails', () => {
+  const [first, second] = MOCK_EXPERIENCES;
+  const params = new BehaviorSubject(convertToParamMap({ experienceId: first.id }));
+
   beforeEach(() => {
+    params.next(convertToParamMap({ experienceId: first.id }));
     TestBed.configureTestingModule({
+      imports: [ExperienceDetails],
       providers: [
-        provideRouter([
-          {
-            path: '',
-            component: PublicLayout,
-            children: [{ path: 'experiences', children: EXPERIENCE_ROUTES }],
-          },
-        ]),
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: params, snapshot: { paramMap: params.value } },
+        },
       ],
     });
   });
 
-  it('loads a story from the route parameter inside the existing shell', async () => {
-    const harness = await RouterTestingHarness.create('/experiences/the-roots-of-evil');
-    const element = harness.routeNativeElement!;
-    expect(element.querySelector('h1')?.textContent).toBe('The Roots of Evil');
-    expect(element.querySelectorAll('header.navbar')).toHaveLength(1);
-    expect(element.querySelectorAll('footer.footer')).toHaveLength(1);
-    expect(element.querySelectorAll('app-experience-card')).toHaveLength(3);
-    expect(element.querySelector('.hero-actions button')?.hasAttribute('disabled')).toBe(true);
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  it('renders only published information, disables playback and handles a removed story', async () => {
+    const fixture = TestBed.createComponent(ExperienceDetails);
+    const element: HTMLElement = fixture.nativeElement;
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Loading experience');
+    http.expectOne('/api/public/experiences/' + first.id).flush({
+      ...first,
+      draftDescription: 'Private draft text',
+    });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      http.expectOne('/api/public/experiences').flush(MOCK_EXPERIENCES);
+    });
+    await fixture.whenStable();
+    expect(element.querySelector('h1')?.textContent).toBe(first.title);
+    expect(element.textContent).toContain(first.summary);
+    expect(element.textContent).not.toContain('Private draft text');
+    expect(element.querySelector('button')?.disabled).toBe(true);
+    expect(element.querySelector('app-experience-card h3')?.textContent).toBe(second.title);
+
+    params.next(convertToParamMap({ experienceId: second.id }));
+    fixture.detectChanges();
+    expect(element.textContent).not.toContain(first.title);
+    http.expectOne('/api/public/experiences/' + second.id).flush(null, {
+      status: 404,
+      statusText: 'Not Found',
+    });
+    await fixture.whenStable();
+    expect(element.querySelector('h1')?.textContent).toBe('This story is not in the anthology.');
+    expect(element.querySelector('.not-found a')?.getAttribute('href')).toBe('/experiences');
   });
 
-  it('updates story content when navigating between identifiers on the same route', async () => {
-    const harness = await RouterTestingHarness.create('/experiences/the-roots-of-evil');
-    await harness.navigateByUrl('/experiences/the-last-light');
-    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('The Last Light');
-    expect(harness.routeNativeElement?.querySelector('.story-meta')?.textContent).toContain(
-      '20 minutes',
+  it('distinguishes a failed request from a missing story', async () => {
+    const fixture = TestBed.createComponent(ExperienceDetails);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/public/experiences/' + first.id)
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('h1').textContent).toBe(
+      'Could not load this experience.',
     );
-    const titles = Array.from(
-      harness.routeNativeElement!.querySelectorAll('app-experience-card h3'),
-    ).map((item) => item.textContent);
-    expect(titles).not.toContain('The Last Light');
-    expect(titles[0]).toBe('The Roots of Evil');
-  });
-
-  it('shows a recovery link for an unknown identifier', async () => {
-    const harness = await RouterTestingHarness.create('/experiences/missing-story');
-    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe(
-      'This story is not in the anthology.',
-    );
-    expect(harness.routeNativeElement?.querySelector('.not-found a')?.getAttribute('href')).toBe(
-      '/experiences',
-    );
-    expect(harness.routeNativeElement?.querySelector('.detail-hero')).toBeNull();
   });
 });
