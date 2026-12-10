@@ -32,8 +32,11 @@ export const routes: Routes = [
       ...STUDIO_ROUTES,
       {
         path: 'media',
+        title: 'Media library | MORALITY Studio',
         loadComponent: () =>
-          import('./features/studio/dashboard/dashboard').then((m) => m.Dashboard),
+          import('./features/studio/media-library/media-library.component').then(
+            (m) => m.MediaLibraryComponent,
+          ),
       },
     ],
   },

@@ -12,7 +12,6 @@ import { AUTH_STORAGE, AUTH_TOKEN_KEY } from './core/auth/auth.config';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { AuthService } from './core/auth/auth.service';
 import { Account } from './core/auth/auth.models';
-import { STUDIO_DATA } from './features/studio/services/studio-data';
 
 const account: Account = {
   id: 'writer-id',
@@ -101,14 +100,14 @@ describe('Authentication application integration', () => {
     expect(TestBed.inject(AuthService).account()).toEqual(account);
     const list = http.expectOne('/api/experiences');
     expect(list.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
-    list.flush([]);
+    list.flush([
+      { id: 'story', title: 'The story', status: 'DRAFT', chapterCount: 0, characterCount: 0 },
+    ]);
     harness.detectChanges();
-    expect(harness.routeNativeElement!.textContent).toContain('Every story starts with a question');
-    const failure = vi.fn();
-    TestBed.inject(STUDIO_DATA).listExperiences().subscribe({ error: failure });
-    http
-      .expectOne('/api/experiences')
-      .flush({ message: 'Invalid token' }, { status: 401, statusText: 'Unauthorized' });
+    expect(harness.routeNativeElement!.textContent).toContain('Media library');
+    const media = http.expectOne('/api/experiences/story/media');
+    expect(media.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
+    media.flush({ message: 'Invalid token' }, { status: 401, statusText: 'Unauthorized' });
     await vi.waitFor(() =>
       expect(TestBed.inject(Router).url).toBe(
         '/login?reason=session-expired&returnUrl=%2Fstudio%2Fmedia',
@@ -116,7 +115,6 @@ describe('Authentication application integration', () => {
     );
     harness.detectChanges();
     expect(harness.routeNativeElement!.textContent).toContain('session');
-    expect(failure).toHaveBeenCalledOnce();
     expect(TestBed.inject(AuthService).account()).toBeNull();
     expect(values.has(AUTH_TOKEN_KEY)).toBe(false);
   });

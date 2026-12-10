@@ -1,0 +1,81 @@
+.page-header {
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.experience {
+  max-width: 28rem;
+  margin: 0;
+}
+
+.drop-zone {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-7);
+  text-align: center;
+  border: 1px dashed var(--color-border);
+}
+
+.drop-zone p {
+  margin: 0;
+}
+
+.drop-zone.drag-over {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+}
+
+.upload-progress {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+progress {
+  width: min(16rem, 100%);
+  accent-color: var(--accent);
+}
+
+.stack > [role='status']:empty {
+  display: none;
+}
+
+.preview {
+  width: min(42rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  margin: auto;
+  color: var(--text-primary);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.preview::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+
+.preview h2 {
+  margin-top: var(--space-4);
+}
+
+.preview app-media-image {
+  height: min(42vh, 25rem);
+  margin-block: var(--space-4);
+}
+
+.preview dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.preview dd {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.preview .actions {
+  margin-top: var(--space-3);
+}
