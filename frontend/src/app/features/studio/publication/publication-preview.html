@@ -1,0 +1,67 @@
+<section class="card stack" aria-labelledby="draft-preview-heading">
+  <header class="section-header">
+    <div>
+      <h2 id="draft-preview-heading">Private draft preview</h2>
+      <p class="text-muted">
+        Play through the saved draft. No visitor session or choices are recorded.
+      </p>
+    </div>
+    @if (hasScene(graph().startSceneId)) {
+      <button type="button" class="btn btn-outline" (click)="restart()">Restart preview</button>
+    }
+  </header>
+  <label class="form-group">
+    <span class="form-label">Jump to a scene</span>
+    <select
+      class="form-control"
+      [value]="scene()?.id ?? ''"
+      (change)="goTo($any($event.target).value)"
+    >
+      <option value="" disabled>Select a scene</option>
+      @for (item of graph().scenes; track item.id) {
+        <option [value]="item.id">{{ item.title }}</option>
+      }
+    </select>
+  </label>
+  @if (scene(); as current) {
+    <h3 aria-live="polite">{{ current.title }}</h3>
+    <app-scene-renderer
+      [blocks]="blocksForRenderer()"
+      [appearance]="current.appearance"
+      [chapterTitle]="chapterTitle()"
+      (imageUnavailable)="imageError.set(true)"
+    />
+    @if (imageError()) {
+      <p class="notice error" role="status">A draft image could not be loaded.</p>
+    }
+    @if (current.type === 'DECISION') {
+      <div class="actions">
+        @for (choice of choices(); track choice.id) {
+          <button
+            type="button"
+            class="btn btn-outline"
+            [disabled]="!hasScene(choice.destinationSceneId)"
+            (click)="goTo(choice.destinationSceneId)"
+          >
+            {{ choice.label }}
+          </button>
+        } @empty {
+          <p class="text-muted">This decision has no choices yet.</p>
+        }
+      </div>
+    } @else if (current.type === 'ENDING') {
+      <p class="text-muted">End of this path.</p>
+    } @else if (hasScene(current.nextSceneId)) {
+      <button type="button" class="btn btn-primary" (click)="goTo(current.nextSceneId)">
+        Continue
+      </button>
+    } @else {
+      <p class="text-muted">This scene has no valid next scene.</p>
+    }
+  } @else {
+    <p class="text-muted">
+      No starting scene is available. Select a scene above or set a starting scene in the Story
+      graph.
+    </p>
+  }
+</section>

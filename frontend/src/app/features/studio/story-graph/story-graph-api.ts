@@ -8,7 +8,7 @@ import {
   GraphValidation,
   Scene,
   SceneRequest,
-  StoryGraph,
+  StoryGraphResponse,
 } from '../models/story-builder.models';
 
 @Injectable({ providedIn: 'root' })
@@ -17,7 +17,7 @@ export class StoryGraphApi {
   private readonly base = `${inject(API_BASE_URL).replace(/\/$/, '')}/experiences`;
 
   graph(experienceId: string) {
-    return this.http.get<StoryGraph>(this.graphUrl(experienceId));
+    return this.http.get<StoryGraphResponse>(this.graphUrl(experienceId));
   }
 
   validate(experienceId: string) {

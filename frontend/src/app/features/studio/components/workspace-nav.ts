@@ -39,6 +39,12 @@ import { StudioExperience } from '../models/studio.models';
         ariaCurrentWhenActive="page"
         >Story graph</a
       >
+      <a
+        [routerLink]="['/studio/experiences', experience.id, 'publishing']"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        >Publishing</a
+      >
     </nav>`,
   styles: `
     :host {
