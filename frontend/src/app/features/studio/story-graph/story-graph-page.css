@@ -1,0 +1,88 @@
+.graph-heading,
+.graph-toolbar,
+.inspector-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.graph-heading {
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+.graph-toolbar {
+  margin-block: var(--space-4);
+}
+.reload {
+  margin-inline-start: auto;
+}
+.graph-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  align-items: start;
+  gap: var(--space-5);
+}
+.inspector {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+h4 {
+  color: var(--text-primary);
+  font-size: var(--font-base);
+}
+fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+}
+.coordinates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.inspector .btn {
+  padding: var(--space-2) var(--space-3);
+}
+.inspector .form-group {
+  margin-bottom: var(--space-2);
+}
+.inspector ul,
+.validation ul {
+  padding-inline-start: var(--space-5);
+  list-style: disc;
+}
+.validation {
+  margin-bottom: var(--space-4);
+}
+.validation li {
+  margin-block: var(--space-2);
+}
+.text-action,
+.validation a,
+.notice a {
+  color: var(--color-ivory);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.choices,
+.choice-editor {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+.choices ol {
+  list-style: decimal;
+  padding-inline-start: var(--space-5);
+}
+.choices li {
+  margin-bottom: var(--space-3);
+}
+.choice-editor {
+  margin-top: var(--space-2);
+}
+@media (max-width: 920px) {
+  .graph-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

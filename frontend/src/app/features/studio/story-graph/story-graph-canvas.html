@@ -1,0 +1,79 @@
+<div class="canvas-tools" role="group" aria-label="Canvas controls">
+  <button type="button" class="btn btn-outline" aria-label="Zoom out" (click)="zoomBy(0.8)">
+    −
+  </button>
+  <output aria-label="Zoom level">{{ zoomPercent() }}%</output>
+  <button type="button" class="btn btn-outline" aria-label="Zoom in" (click)="zoomBy(1.25)">
+    +
+  </button>
+  <button type="button" class="btn btn-outline" (click)="fit()">Fit graph</button>
+  <button type="button" class="btn btn-outline" aria-label="Pan left" (click)="panBy(100, 0)">
+    ←
+  </button>
+  <button type="button" class="btn btn-outline" aria-label="Pan right" (click)="panBy(-100, 0)">
+    →
+  </button>
+  <button type="button" class="btn btn-outline" aria-label="Pan up" (click)="panBy(0, 100)">
+    ↑
+  </button>
+  <button type="button" class="btn btn-outline" aria-label="Pan down" (click)="panBy(0, -100)">
+    ↓
+  </button>
+</div>
+<div
+  #viewport
+  class="viewport"
+  role="region"
+  aria-label="Story graph canvas"
+  (pointerdown)="begin($event)"
+  (pointermove)="move($event)"
+  (pointerup)="end($event)"
+  (pointercancel)="end($event, true)"
+  (lostpointercapture)="end($event, true)"
+  (pointerleave)="end($event, true)"
+>
+  @if (!scenes().length) {
+    <p class="empty text-muted">No scenes yet. Add a scene to start your graph.</p>
+  }
+  <div class="world" [style.transform]="transform()">
+    <svg class="edges" aria-hidden="true" width="1" height="1">
+      <defs>
+        <marker
+          id="story-graph-arrow"
+          markerWidth="8"
+          markerHeight="8"
+          refX="7"
+          refY="4"
+          orient="auto"
+        >
+          <path class="arrow" d="M 0 0 L 8 4 L 0 8 z" />
+        </marker>
+      </defs>
+      @for (edge of paths(); track edge.id) {
+        <path
+          [class.branch]="edge.choice"
+          [attr.d]="edge.path"
+          marker-end="url(#story-graph-arrow)"
+        />
+      }
+    </svg>
+    @for (scene of scenes(); track scene.id) {
+      <button
+        type="button"
+        class="scene"
+        [class.selected]="scene.id === selectedId"
+        [attr.aria-pressed]="scene.id === selectedId"
+        [attr.aria-disabled]="busy"
+        [style.left.px]="scene.positionX"
+        [style.top.px]="scene.positionY"
+        (pointerdown)="begin($event, scene)"
+        (click)="select($event, scene.id)"
+      >
+        <span class="scene-title" [title]="scene.title">{{ scene.title }}</span>
+        <span class="scene-type"
+          >{{ scene.id === startId() ? 'START / ' : '' }}{{ scene.type }}</span
+        >
+      </button>
+    }
+  </div>
+</div>

@@ -1,0 +1,91 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.canvas-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.canvas-tools .btn {
+  min-width: 2rem;
+  padding: var(--space-1) var(--space-2);
+}
+.canvas-tools output {
+  min-width: 4ch;
+  text-align: center;
+  color: var(--accent);
+}
+.viewport {
+  position: relative;
+  overflow: clip;
+  height: clamp(330px, 65dvh, 735px);
+  background: var(--color-obsidian);
+  border: 1px solid var(--color-border);
+  cursor: grab;
+  touch-action: none;
+}
+.viewport:active,
+.scene:active {
+  cursor: grabbing;
+}
+.world {
+  position: absolute;
+  inset: 0;
+  transform-origin: top left;
+  pointer-events: none;
+}
+.edges {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+.edges > path {
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-width: 1.5;
+}
+.edges .branch {
+  stroke-dasharray: 5 3;
+}
+.arrow {
+  fill: var(--color-gold);
+}
+.scene {
+  position: absolute;
+  display: grid;
+  align-content: center;
+  gap: var(--space-2);
+  width: 192px;
+  height: 70px;
+  padding: var(--space-3);
+  text-align: left;
+  color: var(--text-primary);
+  background: var(--color-panel);
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-sm);
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+}
+.scene.selected,
+.scene:focus-visible {
+  outline: 2px solid var(--color-ivory);
+  outline-offset: 2px;
+  z-index: 1;
+}
+.scene-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scene-type {
+  font-size: var(--font-xs);
+  color: var(--color-gold);
+}
+.empty {
+  padding: var(--space-5);
+}

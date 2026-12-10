@@ -1,0 +1,428 @@
+<section class="studio-page">
+  @if (experience(); as workspace) {
+    <app-workspace-nav [experience]="workspace" />
+  }
+  <header class="graph-heading">
+    <h2>Story graph</h2>
+    @if (graph()) {
+      <button
+        class="btn btn-primary"
+        type="button"
+        [disabled]="busy() || !experience()?.chapters?.length"
+        (click)="addScene()"
+      >
+        Add scene
+      </button>
+    }
+  </header>
+
+  @if (loading()) {
+    <p role="status">Loading story graph…</p>
+  }
+  @if (error() && !removing()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  @if (notice() || busy()) {
+    <p class="text-muted" role="status">{{ busy() ? 'Working…' : notice() }}</p>
+  }
+  @if (!loading() && !graph()) {
+    <button class="btn btn-outline" type="button" (click)="reload()">Retry loading graph</button>
+  }
+
+  @if (graph(); as story) {
+    @if (!experience()?.chapters?.length) {
+      <p class="notice">
+        Create a chapter before adding scenes.
+        <a [routerLink]="['../chapters']">Manage chapters</a>
+      </p>
+    }
+
+    <div class="graph-toolbar">
+      <button type="button" class="btn btn-outline" [disabled]="busy()" (click)="validate()">
+        Validate graph
+      </button>
+      <p class="text-muted">{{ scenes().length }} scenes · {{ edges().length }} connections</p>
+      <button type="button" class="btn btn-outline reload" [disabled]="busy()" (click)="reload()">
+        Reload graph
+      </button>
+    </div>
+
+    @if (validation(); as result) {
+      <section class="notice validation" aria-labelledby="graph-validation">
+        <h3 id="graph-validation">
+          {{ result.ready ? 'Graph is ready' : 'Graph needs attention' }}
+        </h3>
+        @if (result.issues.length) {
+          <ul>
+            @for (issue of result.issues; track $index) {
+              <li>
+                {{ issue.message }}
+                @if (issue.code === 'INVALID_START_SCENE') {
+                  <a href="#graph-start">Choose a start scene</a>
+                } @else if (issue.sceneId && byId().get(issue.sceneId); as problemScene) {
+                  @if (
+                    issue.code === 'INVALID_CHARACTER_REFERENCE' ||
+                    issue.code === 'INVALID_MEDIA_REFERENCE'
+                  ) {
+                    <a [routerLink]="designerLink(problemScene.id)"
+                      >Open {{ problemScene.title }} in scene designer</a
+                    >
+                  } @else {
+                    <button
+                      type="button"
+                      class="text-action"
+                      [disabled]="busy()"
+                      (click)="openIssue(issue)"
+                    >
+                      Inspect {{ problemScene.title }}
+                    </button>
+                  }
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    <div class="graph-workspace">
+      <app-story-graph-canvas
+        [graph]="story"
+        [selectedId]="selectedId()"
+        [busy]="busy()"
+        (sceneSelected)="select($event)"
+        (sceneMoved)="moveScene($event.id, $event.point)"
+      />
+
+      <aside #inspector class="inspector" aria-labelledby="graph-inspector" tabindex="-1">
+        <h3 class="eyebrow" id="graph-inspector">Inspector</h3>
+        <div class="form-group">
+          <label class="form-label" for="graph-start">Start scene</label>
+          <select
+            #start
+            id="graph-start"
+            class="form-control"
+            [disabled]="busy() || !scenes().length"
+            (change)="setStart(start.value || null); start.value = story.startSceneId ?? ''"
+          >
+            <option value="" [selected]="!story.startSceneId || !byId().has(story.startSceneId)">
+              No start scene
+            </option>
+            @for (scene of scenes(); track scene.id) {
+              <option [value]="scene.id" [selected]="scene.id === story.startSceneId">
+                {{ scene.title }}
+              </option>
+            }
+          </select>
+        </div>
+        @if (scenes().length) {
+          <div class="form-group">
+            <label class="form-label" for="graph-select">Find a scene</label>
+            <select
+              #picker
+              class="form-control"
+              id="graph-select"
+              [disabled]="busy()"
+              (change)="select(picker.value, true)"
+            >
+              <option value="" disabled [selected]="!selectedId()">Select scene</option>
+              @for (scene of scenes(); track scene.id) {
+                <option [value]="scene.id" [selected]="scene.id === selectedId()">
+                  {{ scene.title }}
+                </option>
+              }
+            </select>
+          </div>
+        }
+
+        @if (creating() || selected()) {
+          <h4>{{ creating() ? 'New scene' : selected()?.title }}</h4>
+          <form [formGroup]="sceneForm" (ngSubmit)="saveScene()">
+            <fieldset [disabled]="busy()">
+              <div class="form-group">
+                <label class="form-label" for="graph-title">Title</label>
+                <input
+                  class="form-control"
+                  id="graph-title"
+                  formControlName="title"
+                  maxlength="160"
+                  aria-describedby="graph-title-error"
+                />
+                <app-field-error
+                  [control]="sceneForm.controls.title"
+                  label="Title"
+                  errorId="graph-title-error"
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="graph-chapter">Chapter</label>
+                <select class="form-control" id="graph-chapter" formControlName="chapterId">
+                  @for (chapter of experience()?.chapters; track chapter.id) {
+                    <option [value]="chapter.id">{{ chapter.title }}</option>
+                  }
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="graph-type">Scene type</label>
+                <select class="form-control" id="graph-type" formControlName="type">
+                  @for (type of types; track type) {
+                    <option [value]="type">{{ type }}</option>
+                  }
+                </select>
+              </div>
+              @if (
+                sceneForm.controls.type.value === 'DECISION' ||
+                sceneForm.controls.type.value === 'ENDING'
+              ) {
+                @if (selected()?.nextSceneId) {
+                  <p class="text-muted">Saving this type clears the default connection.</p>
+                }
+              } @else {
+                <div class="form-group">
+                  <label class="form-label" for="graph-next">Default next scene</label>
+                  <select class="form-control" id="graph-next" formControlName="nextSceneId">
+                    <option value="">Not connected</option>
+                    @for (scene of scenes(); track scene.id) {
+                      <option [value]="scene.id">{{ scene.title }}</option>
+                    }
+                  </select>
+                </div>
+              }
+              @if (
+                selected()?.type === 'DECISION' &&
+                sceneForm.controls.type.value !== 'DECISION' &&
+                choices().length
+              ) {
+                <p class="form-error">Remove this scene’s choices before changing its type.</p>
+              }
+              <div class="coordinates">
+                <div class="form-group">
+                  <label class="form-label" for="graph-x">X position</label>
+                  <input
+                    class="form-control"
+                    id="graph-x"
+                    type="number"
+                    step="any"
+                    formControlName="positionX"
+                    [min]="-positionLimit"
+                    [max]="positionLimit"
+                  />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="graph-y">Y position</label>
+                  <input
+                    class="form-control"
+                    id="graph-y"
+                    type="number"
+                    step="any"
+                    formControlName="positionY"
+                    [min]="-positionLimit"
+                    [max]="positionLimit"
+                  />
+                </div>
+              </div>
+              @if (
+                (sceneForm.controls.positionX.touched && sceneForm.controls.positionX.invalid) ||
+                (sceneForm.controls.positionY.touched && sceneForm.controls.positionY.invalid)
+              ) {
+                <p class="form-error" role="alert">
+                  Enter both coordinates between −100,000 and 100,000.
+                </p>
+              }
+              <div class="inspector-actions">
+                <button
+                  class="btn btn-primary"
+                  type="submit"
+                  [disabled]="!creating() && !sceneForm.dirty"
+                >
+                  {{ creating() ? 'Create scene' : 'Save scene' }}
+                </button>
+                <button class="btn btn-outline" type="button" (click)="cancelScene()">
+                  Cancel
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        } @else {
+          <p class="text-muted">Select a scene to edit its details and connections.</p>
+        }
+
+        @if (selected(); as scene) {
+          @if (scene.type === 'DECISION' || choices().length) {
+            <section class="choices" aria-labelledby="graph-choices">
+              <div class="graph-heading">
+                <h4 id="graph-choices">Choices</h4>
+                @if (scene.type === 'DECISION') {
+                  <button
+                    class="btn btn-outline"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="editChoice('new')"
+                  >
+                    Add choice
+                  </button>
+                }
+              </div>
+              @if (!choices().length) {
+                <p class="text-muted">No choices yet.</p>
+              }
+              <ol>
+                @for (choice of choices(); track choice.id; let index = $index) {
+                  <li>
+                    <strong>{{ choice.label }}</strong>
+                    <p class="text-muted">
+                      {{ byId().get(choice.destinationSceneId ?? '')?.title ?? 'Not connected' }}
+                    </p>
+                    <div class="inspector-actions">
+                      @if (scene.type === 'DECISION') {
+                        <button
+                          type="button"
+                          class="text-action"
+                          [disabled]="busy()"
+                          (click)="editChoice(choice)"
+                        >
+                          Edit
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="text-action"
+                        [disabled]="busy() || !!editingChoice() || $first"
+                        [attr.aria-label]="'Move ' + choice.label + ' up'"
+                        (click)="reorderChoice(index, -1)"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        class="text-action"
+                        [disabled]="busy() || !!editingChoice() || $last"
+                        [attr.aria-label]="'Move ' + choice.label + ' down'"
+                        (click)="reorderChoice(index, 1)"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        class="text-action"
+                        [disabled]="busy()"
+                        (click)="confirmRemoval(choice)"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    @if (editingChoice() === choice) {
+                      <ng-container [ngTemplateOutlet]="choiceEditor" />
+                    }
+                  </li>
+                }
+              </ol>
+              @if (editingChoice() === 'new') {
+                <ng-container [ngTemplateOutlet]="choiceEditor" />
+              }
+            </section>
+          }
+
+          <div class="inspector-actions">
+            @if (!busy()) {
+              <a class="btn btn-outline" [routerLink]="designerLink(scene.id)"
+                >Open scene designer</a
+              >
+            }
+            <button
+              class="btn btn-danger"
+              type="button"
+              [disabled]="busy() || !!incoming().length"
+              (click)="confirmRemoval(scene)"
+            >
+              Delete scene
+            </button>
+          </div>
+          @if (incoming().length) {
+            <p class="text-muted">Disconnect incoming links before deleting this scene:</p>
+            <ul>
+              @for (edge of incoming(); track edge.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="text-action"
+                    [disabled]="busy()"
+                    (click)="select(edge.sourceId, true)"
+                  >
+                    {{ byId().get(edge.sourceId)?.title ?? 'Unknown scene' }}
+                  </button>
+                  {{ edge.choice ? '(choice)' : '(default)' }}
+                </li>
+              }
+            </ul>
+          }
+        }
+      </aside>
+    </div>
+  }
+
+  <ng-template #choiceEditor>
+    <form class="choice-editor" [formGroup]="choiceForm" (ngSubmit)="saveChoice()">
+      <fieldset [disabled]="busy()">
+        <div class="form-group">
+          <label class="form-label" for="graph-choice-label">Choice label</label>
+          <input
+            class="form-control"
+            id="graph-choice-label"
+            formControlName="label"
+            maxlength="500"
+            aria-describedby="graph-choice-error"
+          />
+          <app-field-error
+            [control]="choiceForm.controls.label"
+            label="Label"
+            errorId="graph-choice-error"
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="graph-choice-destination">Destination</label>
+          <select
+            class="form-control"
+            id="graph-choice-destination"
+            formControlName="destinationSceneId"
+          >
+            <option value="">Not connected</option>
+            @for (scene of scenes(); track scene.id) {
+              <option [value]="scene.id">{{ scene.title }}</option>
+            }
+          </select>
+        </div>
+        <div class="inspector-actions">
+          <button type="submit" class="btn btn-primary">Save choice</button>
+          <button type="button" class="btn btn-outline" (click)="editingChoice.set(null)">
+            Cancel
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  </ng-template>
+
+  @if (removing(); as target) {
+    @if ('title' in target) {
+      <app-studio-confirm-dialog
+        [title]="'Delete ' + target.title + '?'"
+        description="This permanently removes the scene, its content and outgoing choices. If this is the start scene, the start setting is cleared."
+        confirmLabel="Delete scene"
+        [busy]="busy()"
+        [error]="error()"
+        (confirmed)="remove()"
+        (cancelled)="removing.set(null)"
+      />
+    } @else {
+      <app-studio-confirm-dialog
+        [title]="'Remove ' + target.label + '?'"
+        description="This permanently removes the choice and its connection."
+        confirmLabel="Remove choice"
+        [busy]="busy()"
+        [error]="error()"
+        (confirmed)="remove()"
+        (cancelled)="removing.set(null)"
+      />
+    }
+  }
+</section>
