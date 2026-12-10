@@ -29,6 +29,11 @@ export const STUDIO_ROUTES: Routes = [
     loadComponent: () => import('./characters/character-manager').then((m) => m.CharacterManager),
   },
   {
+    path: 'experiences/:experienceId/scenes/:sceneId',
+    loadComponent: () =>
+      import('./scene-designer/scene-designer.component').then((m) => m.SceneDesignerComponent),
+  },
+  {
     path: 'experiences/:experienceId',
     loadComponent: () =>
       import('./workspace/experience-workspace').then((m) => m.ExperienceWorkspace),

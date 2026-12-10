@@ -1,0 +1,256 @@
+@if (address(); as current) {
+  @if (loading()) {
+    <p role="status">Opening scene…</p>
+  } @else if (loadError()) {
+    <a class="back" [routerLink]="['/studio/experiences', current.experienceId]"
+      >Back to experience</a
+    >
+    <p class="notice error" role="alert">{{ loadError() }}</p>
+    <button class="btn btn-outline" type="button" (click)="reload()">Try again</button>
+  } @else if (scene(); as savedScene) {
+    @if (experience(); as workspace) {
+      <app-workspace-nav [experience]="workspace" />
+    }
+    <a class="back" [routerLink]="['/studio/experiences', current.experienceId, 'graph']"
+      >← Story graph</a
+    >
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">Scene designer</p>
+        <h2>{{ savedScene.title }}</h2>
+      </div>
+      <button
+        class="btn btn-primary"
+        type="submit"
+        form="scene-settings"
+        [disabled]="busy() || !!selected()"
+      >
+        Save scene
+      </button>
+    </header>
+    <div class="actions preview-modes">
+      <button
+        class="btn btn-outline"
+        type="button"
+        [attr.aria-pressed]="!mobile()"
+        (click)="mobile.set(false)"
+      >
+        Desktop
+      </button>
+      <button
+        class="btn btn-outline"
+        type="button"
+        [attr.aria-pressed]="mobile()"
+        (click)="mobile.set(true)"
+      >
+        Mobile
+      </button>
+      <span class="meta">Scene type: {{ savedScene.type.toLowerCase() }}</span>
+    </div>
+
+    @if (notice()) {
+      <p class="notice success" role="status">{{ notice() }}</p>
+    }
+    @if (error() && !removeTarget()) {
+      <div class="notice error" role="alert">
+        {{ error() }}
+        @if (!selected() && !sceneForm.dirty) {
+          <button class="btn btn-outline" type="button" (click)="reload()">Reload scene</button>
+        }
+      </div>
+    }
+
+    <div class="designer" [attr.aria-busy]="busy()">
+      <section class="card palette" aria-label="Scene blocks">
+        <h3 class="eyebrow">Add block</h3>
+        <div class="block-types">
+          @for (type of blockTypes; track type) {
+            <button
+              class="btn btn-outline"
+              type="button"
+              [disabled]="busy() || !!selected()"
+              (click)="openBlock(type)"
+            >
+              + <span class="type-name">{{ type.toLowerCase() }}</span>
+            </button>
+          }
+        </div>
+        <h3 class="eyebrow order-heading">Ordered blocks</h3>
+        @if (!blocks().length) {
+          <p class="meta">No saved blocks.</p>
+        }
+        <ol class="block-list">
+          @for (
+            block of blocks();
+            track block.id;
+            let index = $index;
+            let first = $first;
+            let last = $last
+          ) {
+            <li>
+              <button
+                class="btn btn-outline block-label"
+                type="button"
+                [disabled]="busy() || !!selected()"
+                (click)="openBlock(block.type, block)"
+                [attr.aria-label]="'Edit ' + block.type.toLowerCase() + ' block ' + (index + 1)"
+              >
+                {{ index + 1 }}. <span class="type-name">{{ block.type.toLowerCase() }}</span>
+              </button>
+              <div class="block-actions">
+                <button
+                  class="btn btn-outline"
+                  type="button"
+                  [disabled]="busy() || !!selected() || first"
+                  [attr.aria-label]="'Move block ' + (index + 1) + ' up'"
+                  (click)="move(index, -1)"
+                >
+                  ↑
+                </button>
+                <button
+                  class="btn btn-outline"
+                  type="button"
+                  [disabled]="busy() || !!selected() || last"
+                  [attr.aria-label]="'Move block ' + (index + 1) + ' down'"
+                  (click)="move(index, 1)"
+                >
+                  ↓
+                </button>
+                <button
+                  class="btn btn-outline"
+                  type="button"
+                  [disabled]="busy() || !!selected()"
+                  [attr.aria-label]="'Remove block ' + (index + 1)"
+                  (click)="removeTarget.set(block)"
+                >
+                  ×
+                </button>
+              </div>
+            </li>
+          }
+        </ol>
+      </section>
+
+      <section class="preview" [class.mobile]="mobile()" aria-label="Live scene preview">
+        @if (renderedBlocks().length) {
+          <app-scene-renderer
+            [blocks]="renderedBlocks()"
+            [appearance]="sceneAppearance()"
+            [chapterTitle]="chapterTitle()"
+            (imageUnavailable)="mediaError.set(true)"
+          />
+        } @else {
+          <p class="empty-preview text-muted">Add a block to preview this scene.</p>
+        }
+        @if (mediaError()) {
+          <p class="notice error" role="status">An image could not be previewed.</p>
+        }
+      </section>
+
+      <section class="card inspector" aria-label="Scene inspector">
+        @if (selected()) {
+          <form [formGroup]="blockForm" (ngSubmit)="saveBlock()">
+            <fieldset class="form-fields" [disabled]="busy() || pickerOpen()">
+              <legend class="eyebrow">
+                <span class="type-name">{{ blockForm.controls.type.value.toLowerCase() }}</span>
+                block
+              </legend>
+              @if (blockForm.controls.type.value !== 'DIVIDER') {
+                <label class="form-label">
+                  {{
+                    blockForm.controls.type.value === 'IMAGE'
+                      ? 'Image description (alt text)'
+                      : 'Content'
+                  }}
+                  <textarea
+                    class="form-control"
+                    formControlName="content"
+                    maxlength="20000"
+                  ></textarea>
+                </label>
+                @if (blockForm.controls.content.invalid) {
+                  <p class="form-error" role="alert">Content must be at most 20,000 characters.</p>
+                }
+              }
+              @switch (blockForm.controls.type.value) {
+                @case ('DIALOGUE') {
+                  <label class="form-label"
+                    >Character
+                    <select class="form-control" formControlName="characterId">
+                      <option value="">No character</option>
+                      @for (character of experience()?.characters ?? []; track character.id) {
+                        <option [value]="character.id">{{ character.name }}</option>
+                      }
+                    </select>
+                  </label>
+                }
+                @case ('IMAGE') {
+                  <div class="actions">
+                    <button class="btn btn-outline" type="button" (click)="pickerOpen.set(true)">
+                      {{ blockForm.controls.mediaAssetId.value ? 'Change image' : 'Choose image' }}
+                    </button>
+                    @if (blockForm.controls.mediaAssetId.value) {
+                      <button
+                        class="btn btn-outline"
+                        type="button"
+                        (click)="blockForm.controls.mediaAssetId.setValue(null)"
+                      >
+                        Clear image
+                      </button>
+                    }
+                  </div>
+                }
+              }
+              <app-scene-appearance-fields [form]="blockForm.controls.appearance" />
+              <div class="actions">
+                <button class="btn btn-primary" type="submit">Save block</button>
+                <button class="btn btn-outline" type="button" (click)="closeBlock()">Cancel</button>
+              </div>
+            </fieldset>
+          </form>
+        } @else {
+          <form id="scene-settings" [formGroup]="sceneForm" (ngSubmit)="saveScene()">
+            <fieldset class="form-fields" [disabled]="busy()">
+              <legend class="eyebrow">Scene settings</legend>
+              <label class="form-label"
+                >Scene title
+                <input
+                  class="form-control"
+                  formControlName="title"
+                  maxlength="160"
+                  [attr.aria-invalid]="
+                    sceneForm.controls.title.touched && sceneForm.controls.title.invalid
+                  "
+                />
+              </label>
+              @if (sceneForm.controls.title.touched && sceneForm.controls.title.invalid) {
+                <p class="form-error" role="alert">Enter a title up to 160 characters.</p>
+              }
+              <app-scene-appearance-fields [form]="sceneForm.controls.appearance" />
+            </fieldset>
+          </form>
+        }
+      </section>
+    </div>
+
+    @if (pickerOpen()) {
+      <app-media-picker
+        [experienceId]="current.experienceId"
+        [selectedMediaId]="blockForm.controls.mediaAssetId.value"
+        (mediaSelected)="selectMedia($event)"
+        (cancelled)="pickerOpen.set(false)"
+      />
+    }
+
+    @if (removeTarget()) {
+      <app-studio-confirm-dialog
+        title="Remove content block?"
+        description="The block will be permanently removed from this draft."
+        [busy]="busy()"
+        [error]="error()"
+        (confirmed)="deleteBlock()"
+        (cancelled)="removeTarget.set(null); error.set('')"
+      />
+    }
+  }
+}
