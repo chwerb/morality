@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ExperienceCard } from '../experiences/components/experience-card/experience-card';
 import { ExperienceService } from '../experiences/experience.service';
@@ -12,7 +13,11 @@ import { ExperienceService } from '../experiences/experience.service';
 })
 export class Home {
   private readonly router = inject(Router);
-  readonly experienceService = inject(ExperienceService);
+  private readonly experienceService = inject(ExperienceService);
+  readonly catalogue = rxResource({ stream: () => this.experienceService.list() });
+  readonly featuredExperiences = computed(() =>
+    this.catalogue.hasValue() ? this.catalogue.value().slice(0, 3) : [],
+  );
 
   explore(id: string): void {
     void this.router.navigate(['/experiences', id]);

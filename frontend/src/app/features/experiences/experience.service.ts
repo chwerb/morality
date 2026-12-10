@@ -1,38 +1,52 @@
-import { computed, Injectable, signal } from '@angular/core';
-import { Experience, ExperienceFilters, EXPERIENCE_THEMES } from './experience';
-import { MOCK_EXPERIENCES } from './experience.mock';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { catchError, of, throwError } from 'rxjs';
+import { API_BASE_URL } from '../../core/auth/auth.config';
+import { Experience, ExperienceFilters } from './experience';
 
 @Injectable({ providedIn: 'root' })
 export class ExperienceService {
-  private readonly catalogue = signal<readonly Experience[]>(MOCK_EXPERIENCES);
-  readonly experiences = this.catalogue.asReadonly();
-  readonly themes = EXPERIENCE_THEMES;
-  readonly featuredExperiences = computed(() => this.experiences().filter((item) => item.featured));
+  private readonly http = inject(HttpClient);
+  private readonly url = `${inject(API_BASE_URL).replace(/\/$/, '')}/public/experiences`;
 
-  getById(id: string): Experience | undefined {
-    return this.experiences().find((item) => item.id === id);
+  list() {
+    return this.http.get<readonly Experience[]>(this.url);
   }
 
-  filter({
-    query = '',
-    theme = '',
-    maxDuration = 0,
-    sort = 'featured',
-  }: ExperienceFilters): Experience[] {
+  getById(id: string) {
+    // Legacy fixture links are not UUIDs and cannot identify a published experience.
+    if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) return of(null);
+
+    return this.http.get<Experience>(`${this.url}/${encodeURIComponent(id)}`).pipe(
+      catchError((error: unknown) => {
+        if (error instanceof HttpErrorResponse && [404, 410].includes(error.status)) {
+          return of(null);
+        }
+        return throwError(() => error);
+      }),
+    );
+  }
+
+  filter(
+    experiences: readonly Experience[],
+    { query, theme, maxDuration, sort }: ExperienceFilters,
+  ): Experience[] {
     const search = query.trim().toLocaleLowerCase();
-    const results = this.experiences().filter((item) => {
-      const text = [item.title, item.subtitle, item.description, ...item.themes]
-        .join(' ')
-        .toLocaleLowerCase();
+    const results = experiences.filter((item) => {
+      const text = [item.title, item.summary, item.theme].join(' ').toLocaleLowerCase();
       return (
         (!search || text.includes(search)) &&
-        (!theme || item.themes.includes(theme)) &&
-        (!maxDuration || item.durationMinutes <= maxDuration)
+        (!theme || item.theme === theme) &&
+        (!maxDuration || (item.estimatedMinutes !== null && item.estimatedMinutes <= maxDuration))
       );
     });
 
-    if (sort === 'shortest') return results.sort((a, b) => a.durationMinutes - b.durationMinutes);
+    if (sort === 'shortest') {
+      return results.sort(
+        (a, b) => (a.estimatedMinutes ?? Infinity) - (b.estimatedMinutes ?? Infinity),
+      );
+    }
     if (sort === 'title') return results.sort((a, b) => a.title.localeCompare(b.title));
-    return results.sort((a, b) => Number(b.featured) - Number(a.featured));
+    return results;
   }
 }

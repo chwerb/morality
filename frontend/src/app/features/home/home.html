@@ -32,14 +32,22 @@
   <div class="section-heading">
     <div>
       <p class="eyebrow">The anthology</p>
-      <h2 id="featured-title">Every choice reveals a question.</h2>
+      <h2 id="featured-title">Latest published experiences</h2>
     </div>
     <a routerLink="/experiences" class="all-link"
       >View all experiences <span aria-hidden="true">↗</span></a
     >
   </div>
+  @if (catalogue.isLoading()) {
+    <p role="status">Loading featured experiences...</p>
+  } @else if (catalogue.error()) {
+    <p role="alert">Featured experiences could not be loaded.</p>
+    <button type="button" class="btn btn-outline" (click)="catalogue.reload()">Try again</button>
+  } @else if (!featuredExperiences().length) {
+    <p role="status">No experiences have been published yet.</p>
+  }
   <div class="grid grid-3">
-    @for (experience of experienceService.featuredExperiences(); track experience.id) {
+    @for (experience of featuredExperiences(); track experience.id) {
       <app-experience-card [experience]="experience" (explore)="explore($event)" />
     }
   </div>

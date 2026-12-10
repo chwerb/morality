@@ -6,6 +6,8 @@ import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 import { MediaService } from './core/media/media.service';
+import { MOCK_EXPERIENCES } from './features/experiences/experience.mock';
+import { ExperienceService } from './features/experiences/experience.service';
 import {
   MockStudioDataService,
   STUDIO_MOCK_DELAY,
@@ -36,6 +38,14 @@ describe('Application route integration', () => {
         { provide: STUDIO_MOCK_DELAY, useValue: 0 },
         { provide: STUDIO_DATA, useExisting: MockStudioDataService },
         { provide: MediaService, useValue: { list: () => of([]) } },
+        {
+          provide: ExperienceService,
+          useValue: {
+            list: () => of(MOCK_EXPERIENCES),
+            getById: (id: string) => of(MOCK_EXPERIENCES.find((entry) => entry.id === id) ?? null),
+            filter: () => MOCK_EXPERIENCES,
+          },
+        },
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -61,16 +71,19 @@ describe('Application route integration', () => {
   }
 
   it('opens public details from a catalogue card and updates the route parameter', async () => {
+    const [lastLight, rootsOfEvil] = MOCK_EXPERIENCES;
     await harness.navigateByUrl('/experiences');
-    (page().querySelector('[aria-label="Explore The Roots of Evil"]') as HTMLButtonElement).click();
+    const explore = '[aria-label="Explore The Roots of Evil"]';
+    await expectContent(explore);
+    page().querySelector<HTMLButtonElement>(explore)!.click();
     await vi.waitFor(() =>
-      expect(TestBed.inject(Router).url).toBe('/experiences/the-roots-of-evil'),
+      expect(TestBed.inject(Router).url).toBe(`/experiences/${rootsOfEvil.id}`),
     );
     await expectContent('h1', 'The Roots of Evil');
     expect(page().querySelectorAll('.public-layout')).toHaveLength(1);
     expect(page().querySelector('.studio-layout')).toBeNull();
 
-    await harness.navigateByUrl('/experiences/the-last-light');
+    await harness.navigateByUrl(`/experiences/${lastLight.id}`);
     await expectContent('h1', 'The Last Light');
     expect(page().querySelector('.story-meta')?.textContent).toContain('20 minutes');
   });

@@ -10,7 +10,8 @@
 .image-frame {
   position: relative;
   overflow: hidden;
-  background: var(--surface);
+  aspect-ratio: 10 / 7;
+  background: radial-gradient(ellipse at top right, var(--color-charcoal), var(--background));
 }
 .image-frame::after {
   content: '';
@@ -18,21 +19,6 @@
   inset: 0;
   background: linear-gradient(transparent 45%, rgb(13 13 13 / 65%));
   pointer-events: none;
-}
-img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 10 / 7;
-  object-fit: cover;
-  filter: saturate(0.65) brightness(0.8);
-  transition:
-    filter var(--transition-slow),
-    transform var(--transition-slow);
-}
-.experience-card:hover img,
-.experience-card:focus-within img {
-  filter: saturate(0.85) brightness(0.95);
-  transform: scale(1.025);
 }
 .image-theme {
   position: absolute;
@@ -60,10 +46,9 @@ h3 {
 }
 .description {
   font-size: var(--font-sm);
-  flex: 1;
 }
 .card-footer {
-  margin-top: var(--space-2);
+  margin-top: auto;
   padding-block: var(--space-4);
   border-block: 1px solid var(--color-border);
   display: flex;
@@ -75,10 +60,8 @@ h3 {
 .metadata {
   font-size: var(--font-xs);
 }
-.metadata span {
-  margin-inline: var(--space-2);
-}
 .explore-link {
+  margin-inline-start: auto;
   border: 0;
   padding: var(--space-2) 0 var(--space-2) var(--space-2);
   min-height: 44px;
