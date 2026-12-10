@@ -85,7 +85,9 @@ class ExperienceServiceTest {
 
     @Test
     void getReturnsOwnedExperience() {
-        givenOwnedExperience();
+        when(currentUser.requireUserId()).thenReturn(userId);
+        Experience owned = ownedExperience();
+        when(experiences.findById(experienceId)).thenReturn(Optional.of(owned));
         assertThat(service.get(experienceId).ownerId()).isEqualTo(userId);
     }
 
@@ -106,7 +108,11 @@ class ExperienceServiceTest {
     void rejectsOtherWritersBeforeMutationOrChildQueries(String operation) {
         when(currentUser.requireUserId()).thenReturn(UUID.randomUUID());
         Experience owned = ownedExperience();
-        when(experiences.findById(experienceId)).thenReturn(Optional.of(owned));
+        if (operation.equals("update") || operation.equals("delete")) {
+            when(experiences.findByIdForUpdate(experienceId)).thenReturn(Optional.of(owned));
+        } else {
+            when(experiences.findById(experienceId)).thenReturn(Optional.of(owned));
+        }
 
         assertThatThrownBy(() -> {
             switch (operation) {
@@ -178,7 +184,7 @@ class ExperienceServiceTest {
     private Experience givenOwnedExperience() {
         when(currentUser.requireUserId()).thenReturn(userId);
         Experience owned = ownedExperience();
-        when(experiences.findById(experienceId)).thenReturn(Optional.of(owned));
+        when(experiences.findByIdForUpdate(experienceId)).thenReturn(Optional.of(owned));
         return owned;
     }
 

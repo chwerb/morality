@@ -38,6 +38,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/experiences", "/api/public/experiences/{experienceId}",
+                                "/api/public/experiences/{experienceId}/media/{mediaId}/content").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health", "/swagger", "/swagger/**",
                                 "/swagger-ui.html", "/swagger-ui/**", "/api-docs", "/api-docs/**").permitAll()
                         .anyRequest().authenticated())

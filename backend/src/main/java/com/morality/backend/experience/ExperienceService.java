@@ -51,7 +51,7 @@ public class ExperienceService {
 
     @Transactional
     public ExperienceResponse update(UUID id, ExperienceRequest request) {
-        Experience experience = requireOwnedExperience(id);
+        Experience experience = requireOwnedExperienceForUpdate(id);
         rejectPublishing(request);
         experience.updateDetails(request.title().strip(), request.description());
         experience.updateMetadata(request.summary(), request.theme(), request.estimatedMinutes());
@@ -60,7 +60,10 @@ public class ExperienceService {
 
     @Transactional
     public void delete(UUID id) {
-        Experience experience = requireOwnedExperience(id);
+        Experience experience = requireOwnedExperienceForUpdate(id);
+        if (experience.getStatus() == ExperienceStatus.PUBLISHED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Published experiences cannot be deleted");
+        }
         if (chapters.existsByExperience_Id(id) || characters.existsByExperience_Id(id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Delete the experience's chapters and characters before deleting the experience");
@@ -77,7 +80,7 @@ public class ExperienceService {
         return requireOwner(experience, userId);
     }
 
-    /** All chapter writes lock the same parent row before reading or changing its chapter set. */
+    /** All draft writes and publishing lock this parent row before accessing mutable content. */
     @Transactional
     public Experience requireOwnedExperienceForUpdate(UUID id) {
         UUID userId = currentUser.requireUserId();
@@ -101,7 +104,7 @@ public class ExperienceService {
     private void rejectPublishing(ExperienceRequest request) {
         if (request.status() == ExperienceStatus.PUBLISHED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Publishing is not available; experience metadata cannot change publication status");
+                    "Use the publication endpoint; metadata cannot change publication status");
         }
     }
 }

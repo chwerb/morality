@@ -38,13 +38,22 @@ public class MediaService {
 
     public Download content(UUID experienceId, UUID id) {
         experiences.requireOwnedExperience(experienceId);
-        MediaAsset asset = find(experienceId, id);
+        return download(find(experienceId, id));
+    }
+
+    public Download publishedContent(UUID experienceId, UUID mediaId) {
+        MediaAsset asset = media.findPublished(experienceId, mediaId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Published media not found"));
+        return download(asset);
+    }
+
+    private Download download(MediaAsset asset) {
         return new Download(storage.read(asset.getStorageKey()), asset.getContentType(), asset.getOriginalFilename());
     }
 
     @Transactional
     public MediaAssetResponse upload(UUID experienceId, MultipartFile upload) {
-        Experience experience = experiences.requireOwnedExperience(experienceId);
+        Experience experience = experiences.requireOwnedExperienceForUpdate(experienceId);
         MediaStorage.StoredFile stored = storage.store(upload);
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -64,9 +73,9 @@ public class MediaService {
 
     @Transactional
     public void delete(UUID experienceId, UUID id) {
-        experiences.requireOwnedExperience(experienceId);
+        experiences.requireOwnedExperienceForUpdate(experienceId);
         MediaAsset asset = find(experienceId, id);
-        // Flush BEFORE touching persistent bytes: FK references from blocks make this a 409.
+        // Flush BEFORE touching persistent bytes: FK references from blocks and published versions make this a 409.
         media.delete(asset);
         media.flush();
         if (TransactionSynchronizationManager.isSynchronizationActive()) {

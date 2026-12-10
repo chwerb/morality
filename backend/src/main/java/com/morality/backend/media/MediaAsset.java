@@ -2,12 +2,14 @@ package com.morality.backend.media;
 
 import com.morality.backend.experience.Experience;
 import jakarta.persistence.*;
+import org.hibernate.annotations.Immutable;
 
 import java.time.Instant;
 import java.util.UUID;
 
 /** Metadata only: uploaded bytes live in the configured persistent media directory. */
 @Entity
+@Immutable
 @Table(name = "media_assets")
 public class MediaAsset {
     @Id @GeneratedValue(strategy = GenerationType.UUID)
