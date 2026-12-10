@@ -22,6 +22,12 @@ If publishing fails validation, POST returns **422** with the same JSON Validati
 (`ready: false`, `issues: [{code, sceneId, relatedId, message}]`); nothing is published.
 Publication never trusts a previous readiness result.
 
+Controller errors such as malformed UUIDs (400), missing resources (404),
+and write conflicts (409) use `application/problem+json`. Clients branch on
+the status code; the security layer may return 401 or 403 without a body.
+Publish validation is the exception: its 422 response is `application/json`
+with the graph validation body described above.
+
 VersionInfo: `{versionId, versionNumber, publishedAt}`. Every successful POST creates
 a new immutable version (including repeat submissions); the number starts at 1 and
 increases per experience. The UUID identifies that particular version, not the draft.
@@ -93,3 +99,5 @@ migration runner.
 
 The public catalogue is currently unpaginated. No public graph, historical
 version browser, unpublish operation or media garbage collector is included.
+There is no public cover field: the catalogue and detail page cannot discover
+story media from private drafts. Public media URLs require an eligible asset ID.

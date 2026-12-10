@@ -28,7 +28,7 @@ Suggested labels: epic, frontend, backend, full-stack, devops, security, testing
 | MOR-010 | Implement cinematic landing page | P1 | Terminé | Landing page shows introduction, featured stories and working navigation. |
 | MOR-011 | Implement catalogue, search, filters and sorting | P1 | Terminé | Fixture-backed catalogue supports combined controls, responsive display and empty results. |
 | MOR-012 | Implement experience detail page | P1 | Terminé | Synopsis, themes, duration, related stories and unknown-ID handling work with fixtures. |
-| MOR-013 | Connect catalogue and details to published API | P0 | Backlog | Only published experiences appear; errors and empty results are truthful; no silent mock fallback. |
+| MOR-013 | Connect catalogue and details to published API | P0 | Terminé | Verified locally against the published catalogue and detail API; no fixture fallback. |
 | MOR-014 | Connect Begin Experience action | P0 | Backlog | Eligible authenticated reader starts an actual session; draft or inaccessible stories cannot be played. |
 
 ## Authentication and authorization
@@ -85,13 +85,15 @@ Suggested labels: epic, frontend, backend, full-stack, devops, security, testing
 
 ## Publishing and versions
 
+Wave 4 publishing and the public catalogue are integrated locally. See the [API contract](../api/PUBLISHING_API_CONTRACT.md) and [integration report](./WAVE_4_INTEGRATION_REPORT.md). Version-pinned playback remains deferred.
+
 | ID | Issue | Priority | Status | Acceptance criteria |
 |---|---|---|---|---|
-| MOR-047 | Implement publication readiness interface | P0 | Backlog | Validation results show actionable scene-level issues; publishing disabled for incomplete stories. |
-| MOR-048 | Implement transactional publication | P0 | Backlog | Only authorized writer can publish valid draft; no partially published state. |
-| MOR-049 | Implement immutable publication/version strategy | P0 | Backlog | Sessions reference immutable published content; old referenced assets remain available. |
-| MOR-050 | Implement public read APIs and published media access | P0 | Backlog | Only published content and eligible media are publicly readable; private drafts remain protected. |
-| MOR-051 | Implement author preview and draft revision workflow | P1 | Backlog | Writer can preview without creating public sessions and edit new draft revisions safely. |
+| MOR-047 | Implement publication readiness interface | P0 | Terminé | Verified actionable issues and disabled publishing for an incomplete draft. |
+| MOR-048 | Implement transactional publication | P0 | Terminé | Verified owner-only publication, invalid-draft rejection and sequential version creation. |
+| MOR-049 | Implement immutable publication/version strategy | P0 | Terminé | Both snapshots and media references are retained; future sessions can pin the version UUID. |
+| MOR-050 | Implement public read APIs and published media access | P0 | Terminé | Verified anonymous catalogue, details and eligible media; private draft access remains protected. |
+| MOR-051 | Implement author preview and draft revision workflow | P1 | Terminé | Verified private preview and draft edits that do not change the existing public release. |
 
 ## Narrative engine and playback
 

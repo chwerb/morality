@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -16,10 +17,12 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/experiences/{experienceId}/publication")
 @SecurityRequirement(name = "bearerAuth")
-@ApiResponse(responseCode = "400", description = "Invalid experience UUID")
-@ApiResponse(responseCode = "401", description = "Authentication required")
-@ApiResponse(responseCode = "403", description = "Another writer owns this experience")
-@ApiResponse(responseCode = "404", description = "Experience not found")
+@ApiResponse(responseCode = "400", description = "Invalid experience UUID",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content())
+@ApiResponse(responseCode = "403", description = "Another writer owns this experience", content = @Content())
+@ApiResponse(responseCode = "404", description = "Experience not found",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 public class PublicationController {
     private final PublicationService publication;
 
@@ -38,7 +41,8 @@ public class PublicationController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Publish the saved draft", description = "Revalidate under the experience write lock and append an immutable release. Every successful request creates a new version.")
     @ApiResponse(responseCode = "201", description = "Release created")
-    @ApiResponse(responseCode = "409", description = "Concurrent or conflicting write")
+    @ApiResponse(responseCode = "409", description = "Concurrent or conflicting write",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "422", description = "Draft is not ready; no release created",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ValidationResponse.class)))
     public VersionInfo publish(@PathVariable UUID experienceId) {

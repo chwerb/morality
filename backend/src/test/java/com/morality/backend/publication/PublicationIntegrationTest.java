@@ -273,7 +273,11 @@ class PublicationIntegrationTest {
     @Test
     void swaggerDocumentsWriterAndPublicRoutes() throws Exception {
         JsonNode paths = body(mvc.perform(get("/api-docs")).andExpect(status().isOk())).path("paths");
-        assertThat(paths.path("/api/experiences/{experienceId}/publication").path("post").path("responses").has("422")).isTrue();
+        JsonNode publishResponses = paths.path("/api/experiences/{experienceId}/publication").path("post").path("responses");
+        assertThat(publishResponses.path("422").path("content").path("application/json")
+                .path("schema").path("$ref").asString()).endsWith("/ValidationResponse");
+        assertThat(publishResponses.path("409").path("content").path("application/problem+json")
+                .path("schema").path("$ref").asString()).endsWith("/ProblemDetail");
         assertThat(paths.path(PUBLIC + "/{experienceId}").path("get").has("security")).isFalse();
         assertThat(paths.path(PUBLIC + "/{experienceId}/media/{mediaId}/content").path("get").has("responses")).isTrue();
     }
