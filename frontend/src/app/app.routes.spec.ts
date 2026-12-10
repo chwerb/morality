@@ -5,6 +5,7 @@ import { routes } from './app.routes';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
+import { MediaService } from './core/media/media.service';
 import {
   MockStudioDataService,
   STUDIO_MOCK_DELAY,
@@ -34,6 +35,7 @@ describe('Application route integration', () => {
         },
         { provide: STUDIO_MOCK_DELAY, useValue: 0 },
         { provide: STUDIO_DATA, useExisting: MockStudioDataService },
+        { provide: MediaService, useValue: { list: () => of([]) } },
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -110,8 +112,8 @@ describe('Application route integration', () => {
     expectStudioShell();
   });
 
-  it.each(['/studio', '/studio/experiences', '/studio/media'])(
-    'preserves the dashboard route or legacy alias %s',
+  it.each(['/studio', '/studio/experiences'])(
+    'preserves the dashboard route %s',
     async (url) => {
       await harness.navigateByUrl(url);
       await expectContent('h1', 'Your stories, taking shape.');
@@ -120,6 +122,13 @@ describe('Application route integration', () => {
       expectStudioShell();
     },
   );
+
+  it('opens the media library inside the Studio shell', async () => {
+    await harness.navigateByUrl('/studio/media');
+    await expectContent('app-media-library h1', 'Media library');
+    await expectContent('app-media-gallery', 'No images in this experience yet.');
+    expectStudioShell();
+  });
 
   it('retains the parameterized player route and its separate exit shell', async () => {
     await harness.navigateByUrl('/play/existing-session');

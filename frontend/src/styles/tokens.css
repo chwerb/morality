@@ -26,7 +26,8 @@
   --accent: var(--color-gold);
 
   /* Typography */
-  --font-heading: 'Cormorant Garamond', Georgia, serif;
+  --font-editorial: 'Cormorant Garamond', Georgia, serif;
+  --font-heading: var(--font-editorial);
   --font-body: 'Inter', Arial, sans-serif;
 
   --font-xs: 0.75rem;

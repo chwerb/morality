@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { STORY_GRAPH_ROUTES } from './story-graph/story-graph.routes';
 
 /** Mount as StudioLayout children; the coordinator owns app.routes.ts and auth guards. */
 export const STUDIO_ROUTES: Routes = [
@@ -27,6 +28,12 @@ export const STUDIO_ROUTES: Routes = [
   {
     path: 'experiences/:experienceId/characters',
     loadComponent: () => import('./characters/character-manager').then((m) => m.CharacterManager),
+  },
+  ...STORY_GRAPH_ROUTES,
+  {
+    path: 'experiences/:experienceId/scenes/:sceneId',
+    loadComponent: () =>
+      import('./scene-designer/scene-designer.component').then((m) => m.SceneDesignerComponent),
   },
   {
     path: 'experiences/:experienceId',
