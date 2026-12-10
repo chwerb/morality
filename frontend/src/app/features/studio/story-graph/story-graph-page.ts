@@ -146,6 +146,13 @@ export class StoryGraphPage {
           this.experience.set(experience);
           this.graph.set(graph);
           this.loading.set(false);
+          const requestedScene = this.route.snapshot.queryParamMap.get('scene');
+          if (requestedScene) {
+            this.select(requestedScene);
+            afterNextRender(() => this.canvas()?.center(requestedScene), {
+              injector: this.injector,
+            });
+          }
         },
         error: (error: unknown) => {
           if (version !== this.loadVersion) return;

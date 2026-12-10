@@ -1,3 +1,5 @@
+import type { SceneBlock } from '../../../core/narrative/scene-block.models';
+
 export const SCENE_TYPES = ['NARRATIVE', 'DECISION', 'REVEAL', 'REFLECTION', 'ENDING'] as const;
 export type SceneType = (typeof SCENE_TYPES)[number];
 
@@ -42,6 +44,11 @@ export interface StoryGraph {
   startSceneId: string | null;
   scenes: Scene[];
   choices: Choice[];
+}
+
+export interface StoryGraphResponse extends StoryGraph {
+  experienceId: string;
+  blocks: SceneBlock[];
 }
 
 export interface ValidationIssue {

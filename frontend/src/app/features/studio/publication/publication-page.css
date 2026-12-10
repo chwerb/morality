@@ -1,0 +1,57 @@
+.publication-heading {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+.checklist {
+  display: grid;
+  gap: var(--space-4);
+  list-style: none;
+  padding: 0;
+}
+.checklist li {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(8rem, 1fr) auto;
+  align-items: center;
+  min-height: 6rem;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--color-border);
+}
+.checklist strong {
+  font-weight: 500;
+}
+.checklist li > :not(strong) {
+  font-size: var(--font-sm);
+}
+.check-result {
+  color: var(--accent);
+}
+.check-result.needs-attention {
+  color: var(--color-error);
+}
+.checklist a,
+.issues a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.issues ul {
+  padding-inline-start: var(--space-5);
+}
+.issues a {
+  display: inline-block;
+  margin-block: var(--space-1);
+}
+.version,
+app-publication-preview {
+  display: block;
+  margin-block-start: var(--space-5);
+}
+@media (max-width: 650px) {
+  .checklist li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .checklist strong,
+  .checklist .text-muted {
+    grid-column: 1 / -1;
+  }
+}

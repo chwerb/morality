@@ -52,8 +52,15 @@ import {
         >
           {{ cancelLabel }}
         </button>
-        <button class="btn btn-danger" type="button" [disabled]="busy" (click)="confirmed.emit()">
-          {{ busy ? 'Removing…' : confirmLabel }}
+        <button
+          class="btn"
+          [class.btn-danger]="confirmStyle === 'danger'"
+          [class.btn-primary]="confirmStyle === 'primary'"
+          type="button"
+          [disabled]="busy"
+          (click)="confirmed.emit()"
+        >
+          {{ busy ? busyLabel : confirmLabel }}
         </button>
       </div>
     </dialog>
@@ -63,6 +70,8 @@ export class StudioConfirmDialog implements AfterViewInit, OnDestroy {
   @Input() title = '';
   @Input() description = '';
   @Input() confirmLabel = 'Remove';
+  @Input() busyLabel = 'Removing…';
+  @Input() confirmStyle: 'danger' | 'primary' = 'danger';
   @Input() cancelLabel = 'Keep';
   @Input() busy = false;
   @Input() error = '';
