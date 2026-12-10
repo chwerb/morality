@@ -71,13 +71,11 @@
     </section>
 
     <div role="status">{{ statusMessage() }}</div>
-    @for (scope of [experienceId()]; track scope) {
-      <app-media-gallery
-        [experienceId]="scope"
-        actionLabel="Preview"
-        (assetChosen)="openPreview($event)"
-      />
-    }
+    <app-media-gallery
+      [experienceId]="experienceId()"
+      actionLabel="Preview"
+      (assetChosen)="openPreview($event)"
+    />
   </div>
 }
 
