@@ -1,0 +1,52 @@
+:host {
+  display: block;
+}
+.scene {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-4);
+  min-height: inherit;
+  background: var(--color-obsidian);
+  color: var(--color-ivory);
+  font-family: var(--font-body);
+  font-size: var(--font-base);
+  overflow-wrap: anywhere;
+}
+.chapter {
+  text-align: center;
+}
+.block {
+  min-width: 0;
+  white-space: pre-wrap;
+}
+.block h2 {
+  font: 400 clamp(1.8rem, 3vw, 2.625rem) / 1.15 var(--font-editorial);
+  color: inherit;
+}
+.block h2.custom-size {
+  font-size: inherit;
+}
+.block img {
+  display: inline-block;
+  max-width: 100%;
+  max-height: 28rem;
+  object-fit: contain;
+}
+.speaker {
+  font-weight: 600;
+  margin-bottom: var(--space-1);
+}
+blockquote {
+  font-family: var(--font-editorial);
+  font-style: italic;
+}
+hr {
+  border: 0;
+  border-top: 1px solid currentColor;
+}
+.missing-image {
+  border: 1px dashed var(--color-border);
+  padding: var(--space-4);
+  text-align: center;
+}

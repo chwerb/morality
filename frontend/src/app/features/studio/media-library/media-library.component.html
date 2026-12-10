@@ -1,0 +1,144 @@
+<header class="page-header">
+  <h1>Media library</h1>
+  @if (experienceId()) {
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="uploading()"
+      (click)="fileInput.click()"
+    >
+      Upload image
+    </button>
+  }
+</header>
+
+<input #fileInput hidden type="file" [accept]="acceptedTypes" (change)="chooseFile(fileInput)" />
+@if (loading()) {
+  <p role="status">Loading experiences…</p>
+} @else if (loadError()) {
+  <p class="notice error" role="alert">{{ loadError() }}</p>
+  <button type="button" class="btn btn-outline" (click)="loadExperiences()">Try again</button>
+} @else if (!experienceId()) {
+  <p class="notice">Create an experience before uploading images.</p>
+  <a routerLink="/studio/experiences" class="btn btn-outline">My experiences</a>
+} @else {
+  <div class="stack">
+    <div class="form-group experience">
+      <label for="media-experience" class="form-label">Experience</label>
+      <select
+        #experienceSelect
+        id="media-experience"
+        class="form-control"
+        [value]="experienceId()"
+        [disabled]="uploading()"
+        (change)="selectExperience(experienceSelect.value)"
+      >
+        @for (experience of experiences(); track experience.id) {
+          <option [value]="experience.id">{{ experience.title }}</option>
+        }
+      </select>
+    </div>
+
+    <section
+      class="card drop-zone"
+      [class.drag-over]="dragOver()"
+      (dragover)="drag($event)"
+      (dragleave)="dragOver.set(false)"
+      (drop)="drop($event)"
+    >
+      <h2>Drop an image here</h2>
+      <p class="text-muted">PNG, JPEG or GIF · Up to 10 MiB</p>
+      <button
+        type="button"
+        class="btn btn-outline"
+        [disabled]="uploading()"
+        (click)="fileInput.click()"
+      >
+        Browse files
+      </button>
+      @if (uploading()) {
+        <label class="upload-progress">
+          <span>{{ progress() === 100 ? 'Processing' : 'Uploading' }} {{ filename() }}</span>
+          <progress max="100" [attr.value]="progress()"></progress>
+          @if (progress() !== null) {
+            <span>{{ progress() }}%</span>
+          }
+        </label>
+      }
+      @if (uploadError()) {
+        <p role="alert" class="form-error">{{ uploadError() }}</p>
+      }
+    </section>
+
+    <div role="status">{{ statusMessage() }}</div>
+    <app-media-gallery
+      [experienceId]="experienceId()"
+      actionLabel="Preview"
+      (assetChosen)="openPreview($event)"
+    />
+  </div>
+}
+
+<dialog
+  #previewDialog
+  class="card preview"
+  aria-labelledby="media-preview-title"
+  (close)="preview.set(null)"
+  (cancel)="cancelPreview($event)"
+>
+  <button
+    type="button"
+    class="btn btn-outline"
+    autofocus
+    [disabled]="deleting()"
+    (click)="closePreview()"
+  >
+    Close preview
+  </button>
+  @if (preview(); as asset) {
+    <h2 id="media-preview-title">{{ asset.originalFilename }}</h2>
+    <app-media-image
+      [experienceId]="asset.experienceId"
+      [mediaId]="asset.id"
+      [alt]="'Preview of ' + asset.originalFilename"
+    />
+    <dl>
+      <dt>Format</dt>
+      <dd>{{ asset.contentType }}</dd>
+      <dt>File size</dt>
+      <dd>{{ asset.size / 1024 | number: '1.0-1' }} KiB</dd>
+      <dt>Uploaded</dt>
+      <dd>{{ asset.createdAt | date: 'medium' }}</dd>
+    </dl>
+    @if (confirmDelete()) {
+      <p>Delete this image permanently?</p>
+      <div class="actions">
+        <button
+          type="button"
+          class="btn btn-danger"
+          [disabled]="deleting()"
+          (click)="deleteAsset(asset)"
+        >
+          {{ deleting() ? 'Deleting…' : 'Delete permanently' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline"
+          [disabled]="deleting()"
+          (click)="confirmDelete.set(false); deleteError.set('')"
+        >
+          Cancel deletion
+        </button>
+      </div>
+      @if (deleteError()) {
+        <p role="alert" class="form-error">{{ deleteError() }}</p>
+      }
+    } @else {
+      <div class="actions">
+        <button type="button" class="btn btn-danger" (click)="confirmDelete.set(true)">
+          Delete image
+        </button>
+      </div>
+    }
+  }
+</dialog>

@@ -1,0 +1,61 @@
+<article
+  class="scene"
+  [style.background-color]="color(appearance?.backgroundColor)"
+  [style.color]="color(appearance?.textColor)"
+  [style.text-align]="alignment(appearance?.alignment)"
+  [style.font-size.px]="pixels(appearance?.fontSize, 10, 96)"
+  [style.gap.px]="pixels(appearance?.spacing, 0, 128)"
+>
+  @if (chapterTitle) {
+    <p class="eyebrow chapter">{{ chapterTitle }}</p>
+  }
+  @for (block of blocks; track block.id) {
+    <div
+      class="block"
+      [style.background-color]="color(block.appearance?.backgroundColor)"
+      [style.color]="color(block.appearance?.textColor)"
+      [style.text-align]="alignment(block.appearance?.alignment)"
+      [style.font-size.px]="pixels(block.appearance?.fontSize, 10, 96)"
+      [style.padding.px]="pixels(block.appearance?.spacing, 0, 128)"
+    >
+      @switch (block.type) {
+        @case ('TITLE') {
+          <h2
+            [class.custom-size]="
+              pixels(block.appearance?.fontSize ?? appearance?.fontSize, 10, 96) !== null
+            "
+            [textContent]="block.content"
+          ></h2>
+        }
+        @case ('TEXT') {
+          <p>{{ block.content }}</p>
+        }
+        @case ('DIALOGUE') {
+          <div class="dialogue">
+            @if (block.speaker) {
+              <p class="speaker">{{ block.speaker }}</p>
+            }
+            <p>{{ block.content }}</p>
+          </div>
+        }
+        @case ('IMAGE') {
+          @if (imageSource(block.imageUrl); as source) {
+            <img
+              [src]="source"
+              [alt]="block.content ?? ''"
+              (error)="imageUnavailable.emit(block.id)"
+            />
+          } @else {
+            <p class="missing-image">{{ block.content || 'Image unavailable' }}</p>
+          }
+        }
+        @case ('QUOTE') {
+          <blockquote>{{ block.content }}</blockquote>
+        }
+        @case ('DIVIDER') {
+          <hr />
+        }
+      }
+    </div>
+  }
+</article>
