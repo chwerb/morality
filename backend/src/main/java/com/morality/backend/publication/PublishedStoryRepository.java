@@ -13,6 +13,8 @@ import java.util.UUID;
 public interface PublishedStoryRepository extends Repository<PublishedStoryVersion, UUID> {
     PublishedStoryVersion save(PublishedStoryVersion version);
 
+    Optional<PublishedStoryVersion> findFirstByExperience_IdOrderByVersionNumberDesc(UUID experienceId);
+
     @Query("""
             select new com.morality.backend.publication.PublicationDtos$VersionInfo(v.id, v.versionNumber, v.publishedAt)
             from PublishedStoryVersion v where v.experience.id = :experienceId

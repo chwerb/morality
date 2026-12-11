@@ -47,6 +47,11 @@ public class MediaService {
         return download(asset);
     }
 
+    public Download versionContent(UUID versionId, UUID mediaId) {
+        return download(media.findInVersion(versionId, mediaId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Session media not found")));
+    }
+
     private Download download(MediaAsset asset) {
         return new Download(storage.read(asset.getStorageKey()), asset.getContentType(), asset.getOriginalFilename());
     }

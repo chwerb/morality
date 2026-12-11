@@ -67,4 +67,10 @@ public class PublishedStoryVersion {
     VersionInfo info() {
         return new VersionInfo(id, versionNumber, publishedAt);
     }
+
+    public UUID id() { return id; }
+    public UUID experienceId() { return experience.getId(); }
+    public int versionNumber() { return versionNumber; }
+    public String title() { return title; }
+    public String snapshot() { return snapshot; }
 }
