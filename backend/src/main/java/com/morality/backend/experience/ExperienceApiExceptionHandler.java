@@ -1,6 +1,8 @@
 package com.morality.backend.experience;
 
 import com.morality.backend.chapter.ChapterController;
+import com.morality.backend.publication.PublicationController;
+import com.morality.backend.publication.PublicCatalogueController;
 import com.morality.backend.character.CharacterController;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
@@ -17,7 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Handles constraint races without leaking SQL, table names, or account details. */
-@RestControllerAdvice(basePackageClasses = {ExperienceController.class, ChapterController.class, CharacterController.class})
+@RestControllerAdvice(basePackageClasses = {ExperienceController.class, ChapterController.class, CharacterController.class, PublicationController.class, PublicCatalogueController.class})
 public class ExperienceApiExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

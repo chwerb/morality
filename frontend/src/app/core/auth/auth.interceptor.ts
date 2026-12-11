@@ -15,7 +15,10 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const publicAuth =
     request.method === 'POST' &&
     (path === `${apiPath}/auth/login` || path === `${apiPath}/auth/register`);
-  if (publicAuth) return next(request);
+  const publicExperiences =
+    request.method === 'GET' &&
+    (path === `${apiPath}/public/experiences` || path.startsWith(`${apiPath}/public/experiences/`));
+  if (publicAuth || publicExperiences) return next(request);
 
   const token = auth.getAccessToken();
   const authenticated = token

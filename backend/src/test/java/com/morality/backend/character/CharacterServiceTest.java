@@ -45,7 +45,7 @@ class CharacterServiceTest {
 
     @Test
     void createUsesOwnedParentAndTrimsName() {
-        when(experiences.requireOwnedExperience(experienceId)).thenReturn(experience);
+        when(experiences.requireOwnedExperienceForUpdate(experienceId)).thenReturn(experience);
         when(experience.getId()).thenReturn(experienceId);
         when(characters.saveAndFlush(any(Character.class))).thenAnswer(invocation -> {
             Character character = invocation.getArgument(0);
@@ -65,7 +65,7 @@ class CharacterServiceTest {
     @ParameterizedTest
     @EnumSource(CharacterRole.class)
     void createPersistsEachStudioNarrativeRole(CharacterRole role) {
-        when(experiences.requireOwnedExperience(experienceId)).thenReturn(experience);
+        when(experiences.requireOwnedExperienceForUpdate(experienceId)).thenReturn(experience);
         when(characters.saveAndFlush(any(Character.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         CharacterResponse response = service.create(experienceId, new CharacterRequest("Mira", null, role));
@@ -125,7 +125,7 @@ class CharacterServiceTest {
         assertThat(response.name()).isEqualTo("Mira");
         assertThat(response.description()).isEqualTo("Description");
         assertThat(character.getExperience()).isSameAs(experience);
-        verify(experiences).requireOwnedExperience(experienceId);
+        verify(experiences).requireOwnedExperienceForUpdate(experienceId);
     }
 
     @Test
@@ -135,7 +135,7 @@ class CharacterServiceTest {
 
         service.delete(experienceId, characterId);
 
-        verify(experiences).requireOwnedExperience(experienceId);
+        verify(experiences).requireOwnedExperienceForUpdate(experienceId);
         verify(characters).delete(character);
         verify(characters).flush();
     }
@@ -148,13 +148,21 @@ class CharacterServiceTest {
         assertThatThrownBy(() -> run(operation))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
-        verify(experiences).requireOwnedExperience(experienceId);
+        if (operation.equals("get")) {
+            verify(experiences).requireOwnedExperience(experienceId);
+        } else {
+            verify(experiences).requireOwnedExperienceForUpdate(experienceId);
+        }
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"list", "get", "create", "update", "delete"})
     void everyOperationChecksOwnershipBeforeAccessingCharacters(String operation) {
-        when(experiences.requireOwnedExperience(experienceId)).thenThrow(new AccessDeniedException("Denied"));
+        if (operation.equals("list") || operation.equals("get")) {
+            when(experiences.requireOwnedExperience(experienceId)).thenThrow(new AccessDeniedException("Denied"));
+        } else {
+            when(experiences.requireOwnedExperienceForUpdate(experienceId)).thenThrow(new AccessDeniedException("Denied"));
+        }
 
         assertThatThrownBy(() -> run(operation)).isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(characters);

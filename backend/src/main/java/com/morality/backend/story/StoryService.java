@@ -45,7 +45,7 @@ public class StoryService {
     }
     @Transactional
     public SceneResponse createScene(UUID experienceId, SceneRequest r) {
-        experiences.requireOwnedExperience(experienceId);
+        experiences.requireOwnedExperienceForUpdate(experienceId);
         requireConnectionType(r.type(), r.nextSceneId());
         Scene s = new Scene(chapter(experienceId, r.chapterId()), r.title().strip(), r.type(),
                 r.positionX(), r.positionY(), destination(experienceId, r.nextSceneId()), r.appearance());
@@ -169,7 +169,7 @@ public class StoryService {
         return scene(experienceId, id);
     }
     private Scene ownedLockedScene(UUID experienceId, UUID id) {
-        experiences.requireOwnedExperience(experienceId);
+        experiences.requireOwnedExperienceForUpdate(experienceId);
         return scenes.findLocked(id, experienceId).orElseThrow(() -> missing("Scene"));
     }
     private Scene scene(UUID experienceId, UUID id) {

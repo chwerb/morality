@@ -31,6 +31,10 @@ export const STUDIO_ROUTES: Routes = [
   },
   ...STORY_GRAPH_ROUTES,
   {
+    path: 'experiences/:experienceId/publishing',
+    loadComponent: () => import('./publication/publication-page').then((m) => m.PublicationPage),
+  },
+  {
     path: 'experiences/:experienceId/scenes/:sceneId',
     loadComponent: () =>
       import('./scene-designer/scene-designer.component').then((m) => m.SceneDesignerComponent),

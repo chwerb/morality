@@ -5,6 +5,7 @@
   position: relative;
   isolation: isolate;
   min-height: 640px;
+  background: radial-gradient(ellipse at top right, var(--color-charcoal), var(--background));
 }
 .backdrop {
   position: absolute;
@@ -87,15 +88,6 @@
 .synopsis h2 {
   font-size: clamp(2rem, 3vw, 2.5rem);
 }
-blockquote {
-  margin-top: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border-left: 2px solid var(--accent);
-  font-family: var(--font-heading);
-  font-style: italic;
-  font-size: var(--font-xl);
-  color: var(--accent);
-}
 .story-info {
   padding: var(--space-6);
   background: var(--surface);
@@ -103,23 +95,6 @@ blockquote {
 }
 .story-info h2 {
   font-size: var(--font-xl);
-}
-dl {
-  margin-block: var(--space-5);
-}
-dl > div {
-  padding-block: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-}
-dt {
-  font-size: var(--font-xs);
-  color: var(--text-secondary);
-  margin-bottom: var(--space-2);
-}
-dd,
-.content-note p,
-.reflection-note {
-  font-size: var(--font-sm);
 }
 .themes {
   display: flex;
@@ -130,12 +105,8 @@ dd,
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--color-border);
 }
-.content-note h3 {
-  font-family: var(--font-body);
-  font-size: var(--font-sm);
-  margin-bottom: var(--space-2);
-}
 .reflection-note {
+  font-size: var(--font-sm);
   margin-top: var(--space-5);
 }
 .related {

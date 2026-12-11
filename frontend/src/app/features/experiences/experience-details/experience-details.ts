@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ExperienceCard } from '../components/experience-card/experience-card';
 import { ExperienceService } from '../experience.service';
@@ -18,27 +18,30 @@ export class ExperienceDetails {
   private readonly params = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
   });
-  readonly experience = computed(() =>
-    this.experienceService.getById(this.params().get('experienceId') ?? ''),
-  );
+  readonly detail = rxResource({
+    params: () => this.params().get('experienceId') ?? undefined,
+    stream: ({ params }) => this.experienceService.getById(params),
+  });
+  private readonly catalogue = rxResource({
+    params: () => (this.detail.hasValue() ? this.detail.value()?.id : undefined),
+    stream: () => this.experienceService.list(),
+  });
+  readonly experience = computed(() => (this.detail.hasValue() ? this.detail.value() : undefined));
   readonly relatedExperiences = computed(() => {
     const current = this.experience();
-    if (!current) return [];
-    return this.experienceService
-      .experiences()
+    if (!current || !this.catalogue.hasValue()) return [];
+    return this.catalogue
+      .value()
       .filter((item) => item.id !== current.id)
       .sort(
         (a, b) =>
-          this.sharedThemes(b.themes, current.themes) - this.sharedThemes(a.themes, current.themes),
+          Number(!!current.theme && b.theme === current.theme) -
+          Number(!!current.theme && a.theme === current.theme),
       )
       .slice(0, 3);
   });
 
   explore(id: string): void {
     void this.router.navigate(['/experiences', id]);
-  }
-
-  private sharedThemes(themes: readonly string[], current: readonly string[]): number {
-    return themes.filter((theme) => current.includes(theme)).length;
   }
 }

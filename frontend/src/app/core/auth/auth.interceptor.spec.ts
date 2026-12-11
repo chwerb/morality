@@ -62,6 +62,17 @@ describe('authInterceptor', () => {
     request.flush({});
   });
 
+  it.each(['/api/public/experiences', '/api/public/experiences/story'])(
+    'keeps the public read anonymous even for a signed-in writer: %s',
+    (url) => {
+      http.get(url).subscribe({ error: () => undefined });
+      const request = requests.expectOne(url);
+      expect(request.request.headers.has('Authorization')).toBe(false);
+      request.flush(null, { status: 401, statusText: 'Unauthorized' });
+      expect(auth.invalidateSession).not.toHaveBeenCalled();
+    },
+  );
+
   it.each(['https://external.example/api/stories', '/api-other/stories', '/images/cover.jpg'])(
     'leaves an out-of-boundary URL untouched: %s',
     (url) => {

@@ -1,3 +1,6 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { MOCK_EXPERIENCES } from '../experience.mock';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ExperienceList } from './experience-list';
 import { provideRouter, Router } from '@angular/router';
@@ -10,13 +13,19 @@ describe('ExperienceList', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ExperienceList],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ExperienceList);
     component = fixture.componentInstance;
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/public/experiences')
+      .flush(MOCK_EXPERIENCES);
     await fixture.whenStable();
   });
+
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
 
   it('should create', () => {
     expect(component).toBeTruthy();
@@ -54,7 +63,7 @@ describe('ExperienceList', () => {
     element.querySelector<HTMLButtonElement>('.empty-state button')!.click();
     await fixture.whenStable();
     expect(search.value).toBe('');
-    expect(element.querySelectorAll('app-experience-card')).toHaveLength(6);
+    expect(element.querySelectorAll('app-experience-card')).toHaveLength(2);
     expect(component.hasFilters()).toBe(false);
   });
 
@@ -72,6 +81,6 @@ describe('ExperienceList', () => {
     (fixture.nativeElement as HTMLElement)
       .querySelector<HTMLButtonElement>('app-experience-card button')!
       .click();
-    expect(navigate).toHaveBeenCalledWith(['/experiences', 'the-roots-of-evil']);
+    expect(navigate).toHaveBeenCalledWith(['/experiences', MOCK_EXPERIENCES[0].id]);
   });
 });

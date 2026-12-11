@@ -91,6 +91,10 @@ public class Experience {
         return estimatedMinutes;
     }
 
+    public void markPublished() {
+        status = ExperienceStatus.PUBLISHED;
+    }
+
     public ExperienceStatus getStatus() {
         return status;
     }

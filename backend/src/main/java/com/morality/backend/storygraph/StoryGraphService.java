@@ -48,7 +48,7 @@ public class StoryGraphService {
 
     @Transactional
     public StartSceneResponse setStartScene(UUID experienceId, StartSceneRequest request) {
-        Experience experience = experiences.requireOwnedExperience(experienceId);
+        Experience experience = experiences.requireOwnedExperienceForUpdate(experienceId);
         if (request.startSceneId() == null) {
             configurations.findById(experienceId).ifPresent(configurations::delete);
             configurations.flush();
@@ -72,8 +72,9 @@ public class StoryGraphService {
                 choices.findAllByScene_Chapter_Experience_IdOrderByPositionAscIdAsc(experienceId).stream().map(ChoiceResponse::from).toList());
     }
 
+    @Transactional
     public ValidationResponse validate(UUID experienceId) {
-        experiences.requireOwnedExperience(experienceId);
+        experiences.requireOwnedExperienceForUpdate(experienceId);
         return validator.validate(experienceId, startSceneId(experienceId),
                 scenes.findAllByChapter_Experience_IdOrderByIdAsc(experienceId),
                 blocks.findAllByScene_Chapter_Experience_IdOrderByPositionAscIdAsc(experienceId),

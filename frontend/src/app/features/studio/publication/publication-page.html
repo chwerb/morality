@@ -1,0 +1,155 @@
+@if (loading()) {
+  <p class="notice" role="status">Checking the saved draft…</p>
+} @else if (loadError()) {
+  <p class="notice error" role="alert">{{ loadError() }}</p>
+  <div class="actions">
+    <button type="button" class="btn btn-outline" (click)="reload()">Try again</button>
+    <a routerLink="/studio/experiences">Back to experiences</a>
+  </div>
+} @else if (review(); as draft) {
+  <app-workspace-nav [experience]="draft.experience" />
+  <div class="page-header">
+    <div>
+      <h2 class="publication-heading">Ready to publish?</h2>
+      <p class="text-muted">Review the saved draft before making it available to visitors.</p>
+    </div>
+    <div class="actions">
+      <button
+        type="button"
+        class="btn btn-outline"
+        aria-controls="publication-preview"
+        [attr.aria-expanded]="previewing()"
+        (click)="previewing.set(!previewing())"
+      >
+        {{ previewing() ? 'Close preview' : 'Preview draft' }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="!canPublish()"
+        (click)="confirming.set(true)"
+      >
+        {{ draft.publication?.latestVersion ? 'Publish new version' : 'Publish experience' }}
+      </button>
+    </div>
+  </div>
+
+  @if (statusError()) {
+    <p class="notice error" role="alert">{{ statusError() }}</p>
+  }
+  @if (actionError()) {
+    <p class="notice error" role="alert">{{ actionError() }}</p>
+  }
+  @if (success()) {
+    <p class="notice success" role="status" tabindex="-1">{{ success() }}</p>
+  }
+
+  <div id="publication-preview">
+    @if (previewing()) {
+      <app-publication-preview [experience]="draft.experience" [graph]="draft.graph" />
+    }
+  </div>
+
+  <section class="stack" aria-labelledby="readiness-heading">
+    <header class="section-header">
+      <div>
+        <h3 id="readiness-heading">Publication readiness</h3>
+        <p class="text-muted">
+          {{
+            draft.validation.ready
+              ? 'The draft passed server validation.'
+              : 'Resolve the server validation issues before publishing.'
+          }}
+        </p>
+      </div>
+      <button type="button" class="btn btn-outline" [disabled]="submitting()" (click)="reload()">
+        Refresh checks and status
+      </button>
+    </header>
+
+    @if (checklist(); as checks) {
+      <ul class="checklist">
+        @for (row of checks.rows; track row.title) {
+          <li>
+            <strong>{{ row.title }}</strong>
+            <span class="text-muted">{{ row.detail }}</span>
+            <span class="check-result" [class.needs-attention]="row.result === 'Needs attention'">{{
+              row.result
+            }}</span>
+            <a [routerLink]="['..', row.section]" [attr.aria-label]="'Review: ' + row.title"
+              >Review</a
+            >
+          </li>
+        }
+      </ul>
+      @if (draft.validation.issues.length || checks.emptyScenes.length) {
+        <section class="card issues" aria-labelledby="validation-issues">
+          <h3 id="validation-issues">What to review</h3>
+          <ul>
+            @for (issue of draft.validation.issues; track $index) {
+              <li>
+                <p>{{ issue.message }}</p>
+                @if (issue.sceneId && issueIsContent(issue)) {
+                  <a [routerLink]="['..', 'scenes', issue.sceneId]">Edit affected scene content</a>
+                } @else {
+                  <a
+                    [routerLink]="['..', 'graph']"
+                    [queryParams]="issue.sceneId ? { scene: issue.sceneId } : null"
+                  >
+                    {{ issue.sceneId ? 'Open affected scene in Story graph' : 'Open Story graph' }}
+                  </a>
+                }
+              </li>
+            }
+            @for (scene of checks.emptyScenes; track scene.id) {
+              <li>
+                <p>{{ scene.title }} has no visible content. Add text, dialogue or an image.</p>
+                <a [routerLink]="['..', 'scenes', scene.id]">Edit {{ scene.title }}</a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  </section>
+
+  <section class="card version" aria-labelledby="publication-status">
+    <h3 id="publication-status">Publication status</h3>
+    <p>
+      <span class="status">Private draft</span> Edits stay private until you publish a new version.
+    </p>
+    @if (draft.publication?.latestVersion; as version) {
+      <p>
+        <span class="status published">Public</span> Version {{ version.versionNumber }} ·
+        <time [attr.datetime]="version.publishedAt">{{
+          version.publishedAt | date: 'medium'
+        }}</time>
+      </p>
+      <p class="text-muted">
+        Publishing creates a new version for visitors without changing older releases.
+      </p>
+    } @else if (draft.publication) {
+      <p class="text-muted">No public version yet.</p>
+    }
+  </section>
+
+  @if (confirming()) {
+    <app-studio-confirm-dialog
+      [title]="
+        draft.publication?.latestVersion ? 'Publish a new version?' : 'Publish this experience?'
+      "
+      [description]="
+        draft.publication?.latestVersion
+          ? 'The current saved draft will become the new version visitors see. Earlier published versions are preserved.'
+          : 'The current saved draft will become the first public version. Future edits will stay private until you publish again.'
+      "
+      confirmLabel="Publish"
+      cancelLabel="Cancel"
+      busyLabel="Publishing…"
+      confirmStyle="primary"
+      [busy]="submitting()"
+      (cancelled)="confirming.set(false)"
+      (confirmed)="publish()"
+    />
+  }
+}

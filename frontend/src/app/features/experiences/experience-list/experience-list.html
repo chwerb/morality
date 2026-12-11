@@ -50,7 +50,7 @@
         >
           All themes
         </button>
-        @for (item of experienceService.themes; track item) {
+        @for (item of themes(); track item) {
           <button
             class="theme-filter"
             type="button"
@@ -68,10 +68,12 @@
   <div class="results-heading">
     <div>
       <h2>Find your next perspective.</h2>
-      <p class="text-muted result-count" role="status" aria-live="polite" aria-atomic="true">
-        {{ experiences().length }}
-        {{ experiences().length === 1 ? 'experience' : 'experiences' }} to explore
-      </p>
+      @if (catalogue.hasValue() && !catalogue.isLoading()) {
+        <p class="text-muted result-count" role="status" aria-live="polite" aria-atomic="true">
+          {{ experiences().length }}
+          {{ experiences().length === 1 ? 'experience' : 'experiences' }} to explore
+        </p>
+      }
     </div>
     <div class="results-actions">
       @if (hasFilters()) {
@@ -85,7 +87,7 @@
           [value]="sort()"
           (change)="updateSort($event)"
         >
-          <option value="featured">Featured</option>
+          <option value="featured">Latest published (featured)</option>
           <option value="shortest">Shortest first</option>
           <option value="title">Title, A–Z</option>
         </select>
@@ -94,7 +96,16 @@
   </div>
 
   <div id="experience-results">
-    @if (experiences().length) {
+    @if (catalogue.isLoading()) {
+      <p class="empty-state" role="status">Loading experiences...</p>
+    } @else if (catalogue.error()) {
+      <div class="empty-state">
+        <p role="alert">The catalogue could not be loaded.</p>
+        <button type="button" class="btn btn-outline" (click)="catalogue.reload()">
+          Try again
+        </button>
+      </div>
+    } @else if (experiences().length) {
       <div class="grid grid-3 experience-grid">
         @for (experience of experiences(); track experience.id) {
           <app-experience-card [experience]="experience" (explore)="explore($event)" />

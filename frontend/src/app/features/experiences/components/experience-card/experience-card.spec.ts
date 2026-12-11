@@ -13,12 +13,11 @@ describe('ExperienceCard', () => {
     await fixture.whenStable();
   });
 
-  it('renders the supplied story and accessible photograph', () => {
+  it('renders the supplied story metadata without inventing a cover', () => {
     const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('img')).toBeNull();
     expect(element.querySelector('h3')?.textContent).toBe(story.title);
-    expect(element.querySelector('img')?.getAttribute('src')).toBe(story.image);
-    expect(element.querySelector('img')?.alt).toBe(story.imageAlt);
-    expect(element.textContent).toContain(`${story.durationMinutes} min`);
+    expect(element.textContent).toContain(`${story.estimatedMinutes} min`);
     expect(element.querySelector('button')?.getAttribute('aria-label')).toBe(
       `Explore ${story.title}`,
     );

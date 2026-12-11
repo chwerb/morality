@@ -69,7 +69,7 @@ public class MediaController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Delete unreferenced media", description = "Metadata deletion commits before file cleanup. Referenced media returns 409 and retains both metadata and bytes.")
+    @Operation(summary = "Delete unreferenced media", description = "Metadata deletion commits before file cleanup. Media referenced by a draft block or any published version returns 409 and retains both metadata and bytes.")
     @ApiResponses({@ApiResponse(responseCode = "204", description = "Deleted"), @ApiResponse(responseCode = "409", description = "Media is still referenced", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))})
     public ResponseEntity<Void> delete(@PathVariable UUID experienceId, @PathVariable UUID id) {
         media.delete(experienceId, id);
