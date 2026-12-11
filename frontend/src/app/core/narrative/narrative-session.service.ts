@@ -4,7 +4,7 @@ import { API_BASE_URL } from '../auth/auth.config';
 import type { SceneBlock } from './scene-block.models';
 import type { Appearance, SceneType } from '../../features/studio/models/story-builder.models';
 
-export interface NarrativeSession {
+export interface NarrativeHistoryEntry {
   sessionId: string;
   experienceId: string;
   versionId: string;
@@ -14,6 +14,9 @@ export interface NarrativeSession {
   startedAt: string;
   updatedAt: string;
   completedAt: string | null;
+}
+
+export interface NarrativeSession extends NarrativeHistoryEntry {
   visitNumber: number;
   scene: {
     id: string;
@@ -31,6 +34,14 @@ export interface NarrativeSession {
 export class NarrativeSessionService {
   private readonly http = inject(HttpClient);
   private readonly url = `${inject(API_BASE_URL).replace(/\/+$/, '')}/narrative/sessions`;
+
+  start(experienceId: string) {
+    return this.http.post<NarrativeSession>(this.url, { experienceId });
+  }
+
+  history() {
+    return this.http.get<NarrativeHistoryEntry[]>(this.url);
+  }
 
   current(sessionId: string) {
     return this.http.get<NarrativeSession>(this.sessionUrl(sessionId));

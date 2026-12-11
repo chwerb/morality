@@ -1,4 +1,3 @@
-import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,6 +10,7 @@ import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-int
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { NarrativeSessionService } from '../../../core/narrative/narrative-session.service';
 import { ExperienceCard } from '../components/experience-card/experience-card';
 import { ExperienceService } from '../experience.service';
 
@@ -25,7 +25,7 @@ export class ExperienceDetails {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
-  private readonly http = inject(HttpClient);
+  private readonly sessions = inject(NarrativeSessionService);
   private readonly destroyRef = inject(DestroyRef);
   readonly beginning = signal(false);
   readonly beginError = signal('');
@@ -68,9 +68,7 @@ export class ExperienceDetails {
             void this.signInToBegin(experienceId);
             return of(null);
           }
-          return this.http.post<{ sessionId: string }>(`${this.auth.apiUrl}/narrative/sessions`, {
-            experienceId,
-          });
+          return this.sessions.start(experienceId);
         }),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.beginning.set(false)),

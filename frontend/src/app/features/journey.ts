@@ -1,14 +1,8 @@
-import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
-
-interface HistoryEntry {
-  sessionId: string;
-  title: string;
-  status: 'IN_PROGRESS' | 'COMPLETED';
-}
+import { NarrativeSessionService } from '../core/narrative/narrative-session.service';
 
 @Component({
   selector: 'app-journey',
@@ -65,9 +59,9 @@ interface HistoryEntry {
 })
 export class Journey {
   private readonly auth = inject(AuthService);
-  private readonly http = inject(HttpClient);
+  private readonly sessions = inject(NarrativeSessionService);
   readonly history = rxResource({
     params: () => this.auth.account()?.id,
-    stream: () => this.http.get<HistoryEntry[]>(`${this.auth.apiUrl}/narrative/sessions`),
+    stream: () => this.sessions.history(),
   });
 }
