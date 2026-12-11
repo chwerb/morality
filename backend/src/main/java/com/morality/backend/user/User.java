@@ -39,10 +39,14 @@ public class User {
     }
 
     public User(String email, String displayName, String passwordHash) {
+        this(email, displayName, passwordHash, Role.WRITER);
+    }
+
+    public User(String email, String displayName, String passwordHash, Role role) {
         this.email = email;
         this.displayName = displayName;
         this.passwordHash = passwordHash;
-        this.role = Role.WRITER;
+        this.role = role;
     }
 
     public UUID getId() { return id; }

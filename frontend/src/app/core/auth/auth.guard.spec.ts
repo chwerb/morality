@@ -8,13 +8,14 @@ import {
 } from '@angular/router';
 import { firstValueFrom, Observable, of, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
-import { authChildGuard, authGuard } from './auth.guard';
+import { authChildGuard, authGuard, participantGuard } from './auth.guard';
 
 describe('Studio authentication guards', () => {
-  const auth = { ensureSession: vi.fn() };
+  const auth = { ensureSession: vi.fn(), account: vi.fn() };
 
   beforeEach(() => {
     auth.ensureSession.mockReturnValue(of(false));
+    auth.account.mockReturnValue({ role: 'WRITER' });
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
     });
@@ -34,6 +35,24 @@ describe('Studio authentication guards', () => {
   it.each([false, true])('permits a server-verified session (child guard: %s)', async (child) => {
     auth.ensureSession.mockReturnValue(of(true));
     expect(await check('/studio', child)).toBe(true);
+  });
+
+  it('denies Studio to a reader but allows participation', async () => {
+    auth.ensureSession.mockReturnValue(of(true));
+    auth.account.mockReturnValue({ role: 'READER' });
+    const router = TestBed.inject(Router);
+    expect(router.serializeUrl((await check()) as UrlTree)).toBe('/experiences');
+    const route = {} as ActivatedRouteSnapshot;
+    const state = { url: '/play/session-id' } as RouterStateSnapshot;
+    const result = () =>
+      TestBed.runInInjectionContext(
+        () => participantGuard(route, state) as Observable<boolean | UrlTree>,
+      );
+    expect(await firstValueFrom(result())).toBe(true);
+    auth.ensureSession.mockReturnValue(of(false));
+    expect(router.serializeUrl((await firstValueFrom(result())) as UrlTree)).toBe(
+      '/login?returnUrl=%2Fplay%2Fsession-id',
+    );
   });
 
   it('redirects anonymous writers and preserves a safe deep link', async () => {

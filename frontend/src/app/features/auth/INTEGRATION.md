@@ -1,5 +1,22 @@
 # Authentication UI handoff
 
+## Wave 5 reader-access integration
+
+- The shared login takes `/login?returnUrl=<encoded internal route>`. Participant
+  destinations are `/experiences`, `/experiences/:experienceId`, `/journey`, and
+  `/play/:sessionId`. The registration link preserves that destination and uses
+  `POST /api/auth/register-reader`. The existing Studio registration still uses
+  `POST /api/auth/register`. No role is sent in either request.
+- Keep `participantGuard` from [auth.guard.ts](../../core/auth/auth.guard.ts)
+  on `/play/:sessionId` and `/journey` when reconciling the player routes.
+  Both roles may participate; only WRITER can access Studio. Reader login
+  never redirects into Studio. No start request is replayed after sign-in.
+- Begin and journey history use the same-origin JWT interceptor and Agent 1's
+  `POST/GET /api/narrative/sessions` contract. Keep the existing interceptor
+  registration and narrative backend ownership checks. Integrate narrative
+  engine V004 and reader account V005 on existing installations.
+- The material below records the original writer-only UI handoff.
+
 Branch: `feature/auth-ui`. The user authorized finalization, commit and publication to `origin/feature/auth-ui`. No merge into main or remote PR is part of this handoff.
 
 ## Publication verification (2026-12-04)

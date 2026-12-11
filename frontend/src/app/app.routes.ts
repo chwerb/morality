@@ -7,18 +7,18 @@ import { PlayerLayout } from './layouts/player-layout/player-layout';
 import { Home } from './features/home/home';
 import { STUDIO_ROUTES } from './features/studio/studio.routes';
 import { Player } from './features/player/player';
-import { authGuard, authChildGuard } from './core/auth/auth.guard';
+import { authGuard, authChildGuard, participantGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
   {
     path: 'login',
-    title: 'Sign in | MORALITY Studio',
+    title: 'Sign in | MORALITY',
     loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
   },
 
   {
     path: 'register',
-    title: 'Create account | MORALITY Studio',
+    title: 'Create account | MORALITY',
     loadComponent: () => import('./features/auth/register/register').then((m) => m.Register),
   },
 
@@ -48,6 +48,7 @@ export const routes: Routes = [
       {
         path: ':sessionId',
         component: Player,
+        canActivate: [participantGuard],
       },
     ],
   },
@@ -59,6 +60,12 @@ export const routes: Routes = [
       {
         path: '',
         component: Home,
+      },
+      {
+        path: 'journey',
+        title: 'My journeys | MORALITY',
+        canActivate: [participantGuard],
+        loadComponent: () => import('./features/journey').then((m) => m.Journey),
       },
       {
         path: 'experiences',

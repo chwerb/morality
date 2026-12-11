@@ -5,6 +5,7 @@ import com.morality.backend.auth.dto.LoginRequest;
 import com.morality.backend.auth.dto.RegisterRequest;
 import com.morality.backend.auth.dto.UserResponse;
 import com.morality.backend.security.CurrentUserService;
+import com.morality.backend.user.Role;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -22,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/auth")
-@Tag(name = "Authentication", description = "Writer registration, bearer login and the current account")
+@Tag(name = "Authentication", description = "Reader and writer registration, bearer login and the current account")
 public class AuthController {
     private final AuthService auth;
     private final CurrentUserService currentUser;
@@ -39,7 +40,17 @@ public class AuthController {
     @ApiResponse(responseCode = "400", description = "Invalid fields or JSON", content = @Content(schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(responseCode = "409", description = "Email already registered", content = @Content(schema = @Schema(implementation = ApiError.class)))
     public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
-        return auth.register(request);
+        return auth.register(request, Role.WRITER);
+    }
+
+    @PostMapping("/register-reader")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Register a reader", description = "Public. Always assigns READER; returns an access token.")
+    @ApiResponse(responseCode = "201", description = "Reader created", content = @Content(schema = @Schema(implementation = AuthResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Invalid fields or JSON", content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @ApiResponse(responseCode = "409", description = "Email already registered", content = @Content(schema = @Schema(implementation = ApiError.class)))
+    public AuthResponse registerReader(@Valid @RequestBody RegisterRequest request) {
+        return auth.register(request, Role.READER);
     }
 
     @PostMapping("/login")
@@ -52,7 +63,7 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    @Operation(summary = "Get the authenticated writer", description = "Requires a valid bearer token and an existing account.")
+    @Operation(summary = "Get the authenticated account", description = "Requires a valid bearer token and an existing account.")
     @SecurityRequirement(name = "bearerAuth")
     @ApiResponse(responseCode = "200", description = "Current account", content = @Content(schema = @Schema(implementation = UserResponse.class)))
     @ApiResponse(responseCode = "401", description = "Missing, invalid or expired token", content = @Content(schema = @Schema(implementation = ApiError.class)))

@@ -37,11 +37,12 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/register-reader", "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/experiences", "/api/public/experiences/{experienceId}",
                                 "/api/public/experiences/{experienceId}/media/{mediaId}/content").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health", "/swagger", "/swagger/**",
                                 "/swagger-ui.html", "/swagger-ui/**", "/api-docs", "/api-docs/**").permitAll()
+                        .requestMatchers("/api/experiences", "/api/experiences/**").hasRole("WRITER")
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(errors).accessDeniedHandler(errors))
                 .oauth2ResourceServer(resource -> resource

@@ -8,11 +8,26 @@ export function safeStudioReturnUrl(value: string | null): string {
   // needed by its opaque identifiers and can be interpreted differently by URL parsers.
   if (
     (path !== '/studio' && !path.startsWith('/studio/')) ||
-    path.includes('%') ||
+    /[%();]/.test(path) ||
     path.includes('//') ||
     path.split('/').some((segment) => segment === '.' || segment === '..')
   ) {
     return fallback;
   }
   return value;
+}
+
+/** Only routes owned by the public participation flow are valid return targets. */
+export function participantReturnUrl(value: string | null): string | null {
+  if (!value || /[\\\u0000-\u0020\u007f]/.test(value)) return null;
+  const path = value.split(/[?#]/, 1)[0];
+  return /^\/(?:journey|experiences(?:\/[A-Za-z0-9_-]+)?|play\/[A-Za-z0-9_-]+)$/.test(path)
+    ? value
+    : null;
+}
+
+export function accountReturnUrl(value: string, role: 'WRITER' | 'READER'): string {
+  return (
+    participantReturnUrl(value) ?? (role === 'WRITER' ? safeStudioReturnUrl(value) : '/experiences')
+  );
 }

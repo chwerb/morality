@@ -7,6 +7,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { firstValueFrom } from 'rxjs';
 import { routes } from './app.routes';
 import { AUTH_STORAGE, AUTH_TOKEN_KEY } from './core/auth/auth.config';
 import { authInterceptor } from './core/auth/auth.interceptor';
@@ -83,6 +84,44 @@ describe('Authentication application integration', () => {
     expect(TestBed.inject(AuthService).account()).toBeNull();
     expect(values.has(AUTH_TOKEN_KEY)).toBe(false);
     http.expectNone('/api/auth/logout');
+  });
+
+  it('uses reader registration and opens bearer-authenticated history', async () => {
+    await harness.navigateByUrl('/journey');
+    expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2Fjourney');
+    const token = jwt();
+    const auth = TestBed.inject(AuthService);
+    const registration = firstValueFrom(
+      auth.register(
+        {
+          displayName: 'Reader',
+          email: 'reader@example.com',
+          password: 'password123',
+        },
+        true,
+      ),
+    );
+    const create = http.expectOne('/api/auth/register-reader');
+    expect(create.request.body).not.toHaveProperty('role');
+    expect(create.request.headers.has('Authorization')).toBe(false);
+    create.flush({
+      accessToken: token,
+      tokenType: 'Bearer',
+      expiresIn: 3600,
+      user: { ...account, role: 'READER', displayName: 'Reader' },
+    });
+    await registration;
+    await harness.navigateByUrl('/journey');
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      const history = http.expectOne('/api/narrative/sessions');
+      expect(history.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
+      history.flush([{ sessionId: 'saved', title: 'Saved story', status: 'IN_PROGRESS' }]);
+    });
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.textContent).toContain('Reader');
+    expect(harness.routeNativeElement!.querySelector('nav a[href="/studio"]')).toBeNull();
+    expect(harness.routeNativeElement!.querySelector('a[href="/play/saved"]')).not.toBeNull();
   });
 
   it('restores via a bearer-authenticated /me and invalidates a server-rejected session', async () => {

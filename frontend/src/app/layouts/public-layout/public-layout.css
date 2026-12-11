@@ -27,6 +27,13 @@
   display: flex;
   align-items: center;
   gap: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.account-name {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  max-width: 16rem;
 }
 
 .nav-links a {

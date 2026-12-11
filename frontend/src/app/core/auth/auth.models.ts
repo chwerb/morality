@@ -3,7 +3,7 @@ export interface Account {
   id: string;
   email: string;
   displayName: string;
-  role: 'WRITER';
+  role: 'WRITER' | 'READER';
 }
 
 export interface LoginRequest {

@@ -161,6 +161,39 @@ class AuthIntegrationTests {
     }
 
     @Test
+    void readerRegistrationCannotSelectWriterAndSharesLoginAndJwt() throws Exception {
+        String body = """
+                {"email":"reader@example.com","displayName":"Reader","password":"%s","role":"WRITER"}
+                """.formatted(PASSWORD);
+        var registration = mvc.perform(post("/api/auth/register-reader").contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.user.role").value("READER"))
+                .andReturn();
+        var account = json.readTree(registration.getResponse().getContentAsString()).get("user");
+        var login = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(new LoginRequest("reader@example.com", PASSWORD))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.id").value(account.get("id").asString()))
+                .andReturn();
+        String bearer = "Bearer " + json.readTree(login.getResponse().getContentAsString()).get("accessToken").asString();
+        mvc.perform(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("READER"));
+        mvc.perform(get("/api/public/experiences").header(HttpHeaders.AUTHORIZATION, bearer))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/experiences").header(HttpHeaders.AUTHORIZATION, bearer))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/experiences/some-id/publication").header(HttpHeaders.AUTHORIZATION, bearer))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/narrative/sessions"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/narrative/security-probe").header(HttpHeaders.AUTHORIZATION, bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(account.get("id").asString()));
+    }
+
+    @Test
     void unknownAccountAndIncorrectPasswordHaveIdenticalErrors() throws Exception {
         register("writer@example.com", PASSWORD);
         String unknown = failedLogin("unknown@example.com", "wrong-password");
@@ -353,7 +386,7 @@ class AuthIntegrationTests {
             this.currentUser = currentUser;
         }
 
-        @GetMapping("/test/security/identity")
+        @GetMapping({"/test/security/identity", "/api/narrative/security-probe"})
         Map<String, UUID> identity() {
             return Map.of("id", currentUser.requireUserId());
         }
