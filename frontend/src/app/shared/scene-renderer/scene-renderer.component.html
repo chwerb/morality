@@ -12,6 +12,7 @@
   @for (block of blocks; track block.id) {
     <div
       class="block"
+      [class.image-block]="block.type === 'IMAGE'"
       [style.background-color]="color(block.appearance?.backgroundColor)"
       [style.color]="color(block.appearance?.textColor)"
       [style.text-align]="alignment(block.appearance?.alignment)"

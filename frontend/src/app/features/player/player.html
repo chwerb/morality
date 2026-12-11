@@ -1,9 +1,97 @@
-<section class="section container fade-in">
-  <p class="eyebrow">Chapter I</p>
+<section class="container section player-stage" aria-label="Narrative player">
+  @if (actionError()) {
+    <p class="player-notice" role="alert">{{ actionError() }}</p>
+  }
 
-  <h1>The Roots of Evil</h1>
+  @if (current.isLoading()) {
+    <p role="status">Loading your scene…</p>
+  } @else if (current.error()) {
+    @switch (errorStatus()) {
+      @case (401) {
+        <h1>Sign in to resume</h1>
+        <p>Your sign-in has expired. Your story progress is saved.</p>
+        <a
+          class="btn btn-primary"
+          routerLink="/login"
+          [queryParams]="{ returnUrl: '/play/' + sessionId() }"
+        >
+          Sign in
+        </a>
+      }
+      @case (404) {
+        <h1>Attempt not available</h1>
+        <p>This attempt could not be found for your account.</p>
+      }
+      @case (410) {
+        <h1>Attempt expired</h1>
+        <p>Open your journey to find a saved attempt, or start again from the anthology.</p>
+      }
+      @default {
+        <h1>Could not load your scene</h1>
+        <button type="button" class="btn btn-outline" (click)="retry()">Try again</button>
+      }
+    }
+    <a class="btn btn-outline" routerLink="/journey">My journey</a>
+  } @else if (session(); as attempt) {
+    @for (visit of [attempt]; track visit.sessionId + ':' + visit.visitNumber) {
+      <div
+        class="fade-in"
+        [class.cinematic-scene]="
+          attempt.scene.type === 'NARRATIVE' || attempt.scene.type === 'REVEAL'
+        "
+      >
+        <header class="scene-heading">
+          <p class="eyebrow">
+            {{ attempt.title }}
+            @if (attempt.scene.type === 'REFLECTION') {
+              <span> / Reflection</span>
+            }
+          </p>
+          <h1 #sceneHeading tabindex="-1">{{ attempt.scene.title }}</h1>
+        </header>
+        <app-scene-renderer
+          [blocks]="blocks()"
+          [appearance]="attempt.scene.appearance"
+          (imageUnavailable)="imageUnavailable($event)"
+        />
 
-  <p>
-    Perhaps evil does not always recognize itself.
-  </p>
+        @if (attempt.status === 'COMPLETED') {
+          <section class="player-actions" aria-labelledby="completion-title">
+            <h2 id="completion-title">Experience complete</h2>
+            <p class="text-muted">This attempt is saved in your journey.</p>
+            <a class="btn btn-primary" routerLink="/journey">View my journey</a>
+          </section>
+        } @else if (attempt.scene.choices.length) {
+          <fieldset class="player-actions choices" [disabled]="pending()">
+            <legend>What will you do?</legend>
+            @for (choice of attempt.scene.choices; track choice.id) {
+              <button type="button" class="choice-btn" (click)="advance(attempt, choice.id)">
+                {{ choice.label }}
+              </button>
+            }
+          </fieldset>
+        } @else if (attempt.scene.canContinue) {
+          <div class="player-actions centered">
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="pending()"
+              (click)="advance(attempt)"
+            >
+              Continue
+            </button>
+          </div>
+        }
+
+        <div class="player-actions">
+          <button type="button" class="btn btn-outline" [disabled]="pending()" (click)="restart(attempt)">
+            Restart as a new attempt
+          </button>
+        </div>
+        @if (pending()) {
+          <p role="status">Saving your journey…</p>
+        }
+      </div>
+    }
+  }
 </section>
