@@ -14,6 +14,7 @@ import {
   STUDIO_MOCK_DELAY,
 } from './features/studio/services/testing/mock-studio-data';
 import { STUDIO_DATA } from './features/studio/services/studio-data';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 describe('Application route integration', () => {
   let harness: RouterTestingHarness;
@@ -48,6 +49,7 @@ describe('Application route integration', () => {
             filter: () => MOCK_EXPERIENCES,
           },
         },
+        provideHttpClientTesting(),
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -147,11 +149,29 @@ describe('Application route integration', () => {
 
   it('retains the parameterized player route and its separate exit shell', async () => {
     await harness.navigateByUrl('/play/existing-session');
+    harness.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne({ method: 'GET', url: '/api/narrative/sessions/existing-session' }).flush({
+      sessionId: 'existing-session',
+      title: 'The Roots of Evil',
+      visitNumber: 1,
+      status: 'IN_PROGRESS',
+      scene: {
+        id: 'opening',
+        title: 'The opening scene',
+        type: 'NARRATIVE',
+        blocks: [],
+        characters: [],
+        choices: [],
+        canContinue: true,
+      },
+    });
+    await expectContent('app-player h1', 'The opening scene');
+    http.verify();
     expect(page().querySelectorAll('.player-layout')).toHaveLength(1);
     expect(page().querySelector('.public-layout')).toBeNull();
     expect(page().querySelector('.studio-layout')).toBeNull();
     expect(page().querySelector('.player-header a')?.getAttribute('href')).toBe('/experiences');
-    expect(page().querySelector('app-player h1')?.textContent).toContain('The Roots of Evil');
     expect(
       TestBed.inject(Router).routerState.snapshot.root.firstChild?.firstChild?.params['sessionId'],
     ).toBe('existing-session');
