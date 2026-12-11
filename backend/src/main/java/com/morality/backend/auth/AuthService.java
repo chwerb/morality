@@ -5,6 +5,7 @@ import com.morality.backend.auth.dto.LoginRequest;
 import com.morality.backend.auth.dto.RegisterRequest;
 import com.morality.backend.auth.dto.UserResponse;
 import com.morality.backend.security.JwtService;
+import com.morality.backend.user.Role;
 import com.morality.backend.user.User;
 import com.morality.backend.user.UserRepository;
 import org.hibernate.exception.ConstraintViolationException;
@@ -34,11 +35,11 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
+    public AuthResponse register(RegisterRequest request, Role role) {
         if (users.existsByEmail(request.email())) {
             throw duplicateEmail();
         }
-        User user = new User(request.email(), request.displayName(), passwords.encode(request.password()));
+        User user = new User(request.email(), request.displayName(), passwords.encode(request.password()), role);
         try {
             users.saveAndFlush(user);
         } catch (DataIntegrityViolationException exception) {

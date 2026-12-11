@@ -54,8 +54,8 @@ export class AuthService {
     });
   }
 
-  register(request: RegisterRequest): Observable<Account> {
-    return this.authenticate('register', {
+  register(request: RegisterRequest, reader = false): Observable<Account> {
+    return this.authenticate(reader ? 'register-reader' : 'register', {
       email: request.email.trim().toLowerCase(),
       displayName: request.displayName.trim(),
       password: request.password,
@@ -141,7 +141,7 @@ export class AuthService {
     if (expectedToken !== undefined && expectedToken !== this.token) return;
     this.clearSession();
     this.noticeState.set('Your session has expired or is no longer valid. Please sign in again.');
-    if (/^\/studio(?:[/?#]|$)/.test(this.router.url)) {
+    if (/^\/(studio|play|journey)(?:[/?#]|$)/.test(this.router.url)) {
       void this.router.navigate(['/login'], {
         queryParams: { reason: 'session-expired', returnUrl: this.router.url },
         replaceUrl: true,
@@ -149,14 +149,14 @@ export class AuthService {
     }
   }
 
-  logout(): void {
+  logout(publicAccess = false): void {
     this.clearSession();
     this.noticeState.set(null);
-    void this.router.navigate(['/login'], { replaceUrl: true });
+    void this.router.navigate([publicAccess ? '/experiences' : '/login'], { replaceUrl: true });
   }
 
   private authenticate(
-    kind: 'login' | 'register',
+    kind: 'login' | 'register' | 'register-reader',
     body: LoginRequest | RegisterRequest,
   ): Observable<Account> {
     return defer(() => {

@@ -4,7 +4,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
-import { safeStudioReturnUrl } from '../../../core/auth/auth-navigation';
+import {
+  accountReturnUrl,
+  participantReturnUrl,
+  safeStudioReturnUrl,
+} from '../../../core/auth/auth-navigation';
 import { AuthFieldError, notBlank } from '../auth-validation';
 import { authErrorMessage, clearServerErrors } from '../auth-errors';
 
@@ -21,7 +25,9 @@ export class Login {
   private readonly destroyRef = inject(DestroyRef);
   readonly pending = signal(false);
   readonly error = signal('');
-  readonly returnUrl = safeStudioReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
+  private readonly requestedReturn = this.route.snapshot.queryParamMap.get('returnUrl');
+  readonly publicReturn = participantReturnUrl(this.requestedReturn);
+  readonly returnUrl = this.publicReturn ?? safeStudioReturnUrl(this.requestedReturn);
   readonly sessionNotice = this.auth.sessionNotice;
   readonly sessionExpired = this.route.snapshot.queryParamMap.get('reason') === 'session-expired';
   readonly form = inject(FormBuilder).nonNullable.group({
@@ -49,8 +55,8 @@ export class Login {
         finalize(() => this.pending.set(false)),
       )
       .subscribe({
-        next: () => {
-          void this.router.navigateByUrl(this.returnUrl);
+        next: (account) => {
+          void this.router.navigateByUrl(accountReturnUrl(this.returnUrl, account.role));
         },
         error: (error) => this.error.set(authErrorMessage(error, this.form)),
       });

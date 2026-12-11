@@ -1,24 +1,25 @@
 <div class="public-layout">
-
   <header class="navbar">
     <div class="container navbar-content">
-
-      <a routerLink="/" class="logo">
-        MORALITY
-      </a>
+      <a routerLink="/" class="logo"> MORALITY </a>
 
       <nav class="nav-links">
-        <a routerLink="/experiences"
-           routerLinkActive="active">
-          Experiences
-        </a>
+        <a routerLink="/experiences" routerLinkActive="active"> Experiences </a>
 
-        <a routerLink="/studio"
-           class="btn btn-outline">
-          Studio
-        </a>
+        @if (auth.account(); as account) {
+          <a routerLink="/journey" routerLinkActive="active">My journeys</a>
+          @if (account.role === 'WRITER') {
+            <a routerLink="/studio" class="btn btn-outline">Studio</a>
+          }
+          <span class="account-name">{{ account.displayName }}</span>
+          <button type="button" class="btn btn-outline" (click)="auth.logout(true)">
+            Sign out
+          </button>
+        } @else {
+          <a routerLink="/login" [queryParams]="{ returnUrl: '/experiences' }">Sign in</a>
+          <a routerLink="/studio" class="btn btn-outline">Studio</a>
+        }
       </nav>
-
     </div>
   </header>
 
@@ -28,14 +29,9 @@
 
   <footer class="footer">
     <div class="container footer-content">
-
       <span class="logo">MORALITY</span>
 
-      <p class="text-muted">
-        Question the morality you take for granted.
-      </p>
-
+      <p class="text-muted">Question the morality you take for granted.</p>
     </div>
   </footer>
-
 </div>

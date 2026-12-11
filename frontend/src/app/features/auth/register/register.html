@@ -1,8 +1,9 @@
 <div class="auth-page">
-  <header class="auth-header"><a routerLink="/">MORALITY / STUDIO</a></header>
+  <header class="auth-header">
+    <a routerLink="/">{{ publicReturn ? 'MORALITY' : 'MORALITY / STUDIO' }}</a>
+  </header>
   <main class="auth-content register-content">
-    <p class="eyebrow">Become a writer</p>
-    <h1>Tell a story that matters.</h1>
+    <h1>{{ publicReturn ? 'Create a reader account' : 'Tell a story that matters.' }}</h1>
     @if (error()) {
       <p class="auth-notice form-error" role="alert">{{ error() }}</p>
     }
@@ -23,7 +24,7 @@
             formControlName="displayName"
             autocomplete="nickname"
             maxlength="80"
-            placeholder="Writer name"
+            placeholder="Your name"
             [attr.aria-invalid]="invalid('displayName')"
             aria-describedby="register-name-error"
             required
@@ -43,7 +44,7 @@
             formControlName="email"
             autocomplete="username"
             maxlength="254"
-            placeholder="writer@example.com"
+            placeholder="you@example.com"
             [attr.aria-invalid]="invalid('email')"
             aria-describedby="register-email-error"
             required

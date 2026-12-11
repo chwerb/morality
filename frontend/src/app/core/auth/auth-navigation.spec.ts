@@ -1,4 +1,26 @@
-import { safeStudioReturnUrl } from './auth-navigation';
+import { accountReturnUrl, participantReturnUrl, safeStudioReturnUrl } from './auth-navigation';
+
+describe('participant return navigation', () => {
+  it.each(['/journey', '/play/session-1', '/experiences/story-1'])(
+    'keeps the intended destination %s for both roles',
+    (url) => {
+      expect(accountReturnUrl(url, 'READER')).toBe(url);
+      expect(accountReturnUrl(url, 'WRITER')).toBe(url);
+    },
+  );
+
+  it.each([
+    '//external.example',
+    '/play/../studio',
+    '/play/%2e%2e',
+    '/journey/(other:studio)',
+    '/experiences/story;next=studio',
+    '/studio',
+  ])('rejects %s for readers', (url) => {
+    expect(participantReturnUrl(url)).toBeNull();
+    expect(accountReturnUrl(url, 'READER')).toBe('/experiences');
+  });
+});
 
 describe('safeStudioReturnUrl', () => {
   it.each([
