@@ -1,6 +1,6 @@
 # MORALITY — Product backlog
 
-Status baseline: last verified feature report and Wave 2 coordination log; no newer successful integration report was available. Status denotes the last known scope, not a live repository audit. Prototype items marked Terminé are fixture-backed where explicitly noted. Reconcile each issue against current main before closing it.
+Status baseline: [Wave 4 integration](./WAVE_4_INTEGRATION_REPORT.md) and [Wave 5 verification](./WAVE_5_INTEGRATION_REPORT.md). Status denotes the last verified scope. Prototype items marked Terminé are fixture-backed where explicitly noted.
 
 Priorities: P0 critical, P1 high, P2 optional. GitHub board: Suivi du projet - Morality. Columns: Backlog / À faire / En cours / En revue / Terminé. Assign real issue owners and due dates when importing; no dates or individual owners are invented here.
 
@@ -29,7 +29,7 @@ Suggested labels: epic, frontend, backend, full-stack, devops, security, testing
 | MOR-011 | Implement catalogue, search, filters and sorting | P1 | Terminé | Fixture-backed catalogue supports combined controls, responsive display and empty results. |
 | MOR-012 | Implement experience detail page | P1 | Terminé | Synopsis, themes, duration, related stories and unknown-ID handling work with fixtures. |
 | MOR-013 | Connect catalogue and details to published API | P0 | Terminé | Verified locally against the published catalogue and detail API; no fixture fallback. |
-| MOR-014 | Connect Begin Experience action | P0 | Backlog | Eligible authenticated reader starts an actual session; draft or inaccessible stories cannot be played. |
+| MOR-014 | Connect Begin Experience action | P0 | Terminé | Eligible authenticated reader starts an actual session; draft or inaccessible stories cannot be played. |
 
 ## Authentication and authorization
 
@@ -39,7 +39,7 @@ Suggested labels: epic, frontend, backend, full-stack, devops, security, testing
 | MOR-016 | Implement JWT and writer ownership enforcement | P0 | Terminé | Existing protected resource endpoints reject invalid tokens and other writers' access. |
 | MOR-017 | Implement Angular login and registration | P0 | En cours | Reactive forms submit to actual auth endpoints and display validation and errors. |
 | MOR-018 | Implement auth service, Signals, interceptor and guards | P0 | En cours | Protected Studio routes require authentication; only intended API receives tokens; expiry and logout clear state. |
-| MOR-019 | Enable authenticated participant access | P0 | Backlog | Reader account/role policy is defined; authorized participants can start and resume stories; writer privileges are not granted accidentally. |
+| MOR-019 | Enable authenticated participant access | P0 | Terminé | Readers and writers can start and resume stories; only writers can enter Studio and access private authoring APIs, subject to ownership. |
 | MOR-020 | Account settings, recovery and token refresh | P2 | Backlog | Only supported account operations are exposed; secure recovery/refresh lifecycle documented if implemented. |
 
 ## Studio and persistent CRUD
@@ -99,12 +99,14 @@ Wave 4 publishing and the public catalogue are integrated locally. See the [API 
 
 | ID | Issue | Priority | Status | Acceptance criteria |
 |---|---|---|---|---|
-| MOR-052 | Implement journey and session persistence | P0 | Backlog | Authenticated reader starts a session pinned to published version; current scene/status are persisted. |
-| MOR-053 | Implement SceneVisit and Decision tracking | P0 | Backlog | Each visit and chosen option are recorded in order, including revisits where allowed. |
-| MOR-054 | Implement server-authoritative narrative transitions | P0 | Backlog | Only choices available for the current scene can advance session; retries cannot duplicate decisions; ending completes session. |
-| MOR-055 | Implement cinematic narrative player | P0 | Backlog | Player renders ordered blocks, character dialogue, images, choices and endings from real session state. |
-| MOR-056 | Implement resume, completion and reflection screen | P0 | Backlog | Reload restores current state; completed session displays appropriate reflection and clear next actions. |
-| MOR-057 | Implement reader history and replay | P1 | Backlog | History lists own sessions; replay creates a new attempt and preserves original recorded decisions/version. |
+| MOR-052 | Implement journey and session persistence | P0 | Terminé | Authenticated reader starts a session pinned to published version; current scene/status are persisted. |
+| MOR-053 | Implement SceneVisit and Decision tracking | P0 | Terminé | Each visit and chosen option are recorded in order, including revisits where allowed. |
+| MOR-054 | Implement server-authoritative narrative transitions | P0 | Terminé | Only choices available for the current scene can advance session; retries cannot duplicate decisions; ending completes session. |
+| MOR-055 | Implement cinematic narrative player | P0 | Terminé | Player renders ordered blocks, character dialogue, images, choices and endings from real session state. |
+| MOR-056 | Implement resume, completion and authored reflection | P0 | Terminé | Reload restores the attempt; authored reflection scenes render on arrival; the ending offers Journey and restart. Generated reflection remains in MOR-059–060. |
+| MOR-057 | Implement reader history and replay | P1 | Terminé | History lists own sessions; replay creates a new attempt and preserves original recorded decisions/version. |
+
+Wave 5 items above were verified locally. See the [shared contracts](../api/WAVE_5_INTEGRATION_CONTRACT.md) and [integration report](./WAVE_5_INTEGRATION_REPORT.md) for the tests and limits.
 
 ## Moral reflection and community analytics
 
@@ -129,8 +131,8 @@ Wave 4 publishing and the public catalogue are integrated locally. See the [API 
 | ID | Issue | Priority | Status | Acceptance criteria |
 |---|---|---|---|---|
 | MOR-066 | Finish Wave 2 agent handoffs and integration | P0 | En revue | Four committed branches reviewed and merged in dependency order; auth/API overlaps resolved; actual tests documented. |
-| MOR-067 | Verify full-stack author-to-reader workflow | P0 | Backlog | Register/login, CRUD, create scene graph, publish, play, record choice and finish; persistent data survives reload/restart. |
-| MOR-068 | Verify security and database migrations | P0 | Backlog | Cross-owner access, invalid references, draft leakage, duplicate transitions and additive PostgreSQL migration checked. |
+| MOR-067 | Verify full-stack author-to-reader workflow | P0 | Terminé | Verified locally: Studio graph and image, publication, reader sign-in, decisions, resume, ending, replay and restart persistence. |
+| MOR-068 | Verify security and database migrations | P0 | Terminé | Verified locally: roles, cross-owner access, invalid references, draft leakage, duplicate transitions and additive PostgreSQL migrations. |
 | MOR-069 | Verify Angular academic requirements | P0 | En revue | Explicit Input/Output, data binding, structural directives/control flow, custom pipe, services/DI, route params, reactive custom validation, HttpClient CRUD, Signals and any required module evidence are mapped to code. |
 | MOR-070 | Verify Angular service/component unit tests | P0 | En revue | At least one of each required type passes; relevant regression tests maintained; actual commands recorded. |
 | MOR-071 | Complete backend tests and Swagger documentation | P0 | En revue | At least two persistent entities have full CRUD; every endpoint documents request/response/params/errors; screenshot added to README. |

@@ -1,3 +1,4 @@
+import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PublicLayout } from './public-layout';
@@ -9,7 +10,7 @@ describe('PublicLayout', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PublicLayout],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PublicLayout);
@@ -23,8 +24,10 @@ describe('PublicLayout', () => {
 
   it('links visitors to the catalogue and Studio', () => {
     const element = fixture.nativeElement as HTMLElement;
-    const destinations = [...element.querySelectorAll('nav a')].map((link) => link.getAttribute('href'));
-    expect(destinations).toEqual(['/experiences', '/studio']);
+    const destinations = [...element.querySelectorAll('nav a')].map((link) =>
+      link.getAttribute('href'),
+    );
+    expect(destinations).toEqual(['/experiences', '/login?returnUrl=%2Fexperiences', '/studio']);
     expect(element.querySelector('.logo')?.getAttribute('href')).toBe('/');
   });
 });

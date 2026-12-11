@@ -1,9 +1,16 @@
 <div class="auth-page">
-  <header class="auth-header"><a routerLink="/">MORALITY / STUDIO</a></header>
+  <header class="auth-header">
+    <a routerLink="/">{{ publicReturn ? 'MORALITY' : 'MORALITY / STUDIO' }}</a>
+  </header>
   <main class="auth-content">
-    <p class="eyebrow">Writer access</p>
-    <h1>Create an experience.</h1>
-    <p class="auth-intro text-muted">Sign in to your creative workspace.</p>
+    <h1>{{ publicReturn ? 'Sign in' : 'Create an experience.' }}</h1>
+    <p class="auth-intro text-muted">
+      {{
+        publicReturn
+          ? 'Sign in to take part and revisit your journeys.'
+          : 'Sign in to your creative workspace.'
+      }}
+    </p>
     @if (sessionNotice() || sessionExpired) {
       <p class="auth-notice text-muted" role="status">
         {{ sessionNotice() || 'Your session has expired. Sign in to continue.' }}
@@ -30,7 +37,7 @@
             formControlName="email"
             autocomplete="username"
             maxlength="254"
-            placeholder="writer@example.com"
+            placeholder="you@example.com"
             [attr.aria-invalid]="invalid('email')"
             aria-describedby="login-email-error"
             required

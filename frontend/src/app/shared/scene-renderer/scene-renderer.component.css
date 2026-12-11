@@ -18,7 +18,18 @@
 }
 .block {
   min-width: 0;
+  width: 100%;
+  max-width: var(--scene-copy-width, 100%);
+  margin-inline: auto;
   white-space: pre-wrap;
+}
+
+.image-block {
+  max-width: var(--scene-image-width, var(--scene-copy-width, 100%));
+}
+
+.image-block img {
+  width: var(--scene-image-width, auto);
 }
 .block h2 {
   font: 400 clamp(1.8rem, 3vw, 2.625rem) / 1.15 var(--font-editorial);

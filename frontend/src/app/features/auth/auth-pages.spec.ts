@@ -174,11 +174,14 @@ describe('Authentication pages', () => {
     });
     page.submit();
     page.submit();
-    expect(auth.register).toHaveBeenCalledExactlyOnceWith({
-      displayName: 'Writer',
-      email: account.email,
-      password: ' password ',
-    });
+    expect(auth.register).toHaveBeenCalledExactlyOnceWith(
+      {
+        displayName: 'Writer',
+        email: account.email,
+        password: ' password ',
+      },
+      false,
+    );
     response.next(account);
     response.complete();
     expect(navigate).toHaveBeenCalledWith('/studio/experiences/new');

@@ -1,13 +1,15 @@
 # MORALITY authentication API contract
 
-Writers register and log in using JSON, then send the returned access token in
-`Authorization: Bearer <accessToken>`. Accounts have UUID identifiers and the
-`WRITER` role. Visitors do not need an account for the application's public pages.
+Readers and writers share one account store, login, email namespace and bearer JWT.
+Public catalogue metadata and cover media remain accessible without login.
+**All `/api/experiences/**` authoring routes require WRITER**, and management services
+still enforce experience ownership. Readers and writers can both participate.
 
-The API exposes three authentication endpoints. The backend's current security
-policy requires authentication for every other API route except health and Swagger.
-In particular, **all `/api/experiences/**` routes require authentication**; experience
-ownership checks belong in the management services.
+Personal routes under `/api/narrative/sessions` require a valid bearer token. The
+narrative engine derives ownership from `CurrentUserService.requireUserId()`
+(or `UserPrincipal.id()`), never a client-supplied account ID, and scopes every
+session lookup and history query to that ID. Session endpoints ship with the
+narrative-engine branch; the reader-access branch does not implement execution.
 
 ## Runtime configuration
 
@@ -91,6 +93,20 @@ concurrent registration attempts.
 | `400` | Invalid fields, missing body or malformed JSON. |
 | `409` | Normalized email is already registered (`EMAIL_ALREADY_REGISTERED`). |
 
+## Register a reader
+
+`POST /api/auth/register-reader` uses the same request, success and error schemas
+as writer registration. It always sets the persisted role and returned
+`user.role` to `READER`; a submitted role or account ID cannot override it.
+The existing public writer registration is intentional self-service authoring
+with ownership restrictions, not an elevation of an existing reader account.
+There is no role-change or account-conversion API.
+
+On existing PostgreSQL installations apply
+[V005](src/main/resources/db/migration/manual/V005__reader_role.sql) after V004
+when integrating Wave 5. It expands the existing Hibernate-generated
+`users_role_check` without changing any account, credential, or JWT secret.
+
 ## Log in
 
 `POST /api/auth/login` — public, `Content-Type: application/json`.
@@ -116,7 +132,7 @@ attempts also perform password verification to reduce timing differences.
 | `400` | Invalid fields, missing body or malformed JSON. |
 | `401` | Invalid credentials. |
 
-## Current authenticated writer
+## Current authenticated account
 
 `GET /api/auth/me` — requires `Authorization: Bearer <accessToken>`.
 
@@ -175,7 +191,8 @@ method-security denial returns:
 }
 ```
 
-Only `POST /api/auth/register`, `POST /api/auth/login` and GET requests for health
+Public routes include `POST /api/auth/register`, `POST /api/auth/register-reader`,
+`POST /api/auth/login`, the published catalogue and cover media, and GET requests for health
 (`/api/health`), Swagger (`/swagger`, `/swagger-ui/**`) and OpenAPI
 (`/api-docs`, `/api-docs/**`) are public. An invalid bearer token supplied even to a
 public endpoint is rejected. All other routes require authentication. Security
@@ -206,7 +223,7 @@ User owner = currentUser.requireUser();
 
 [User](src/main/java/com/morality/backend/user/User.java) is a JPA entity with UUID
 `getId()`, `getEmail()`, `getDisplayName()` and `getRole()`; the role enum currently
-contains only `WRITER`. Its protected no-argument constructor supports Hibernate.
+contains `WRITER` and `READER`. Its protected no-argument constructor supports Hibernate.
 [CurrentUserService](src/main/java/com/morality/backend/security/CurrentUserService.java)
 returns the authenticated UUID or entity; missing identity raises a Spring
 `AuthenticationException`. `UserPrincipal` is available through
@@ -239,4 +256,4 @@ before controller execution, then loads the account and authorities. Security
 failures are JSON `401`/`403`; feature-scoped advice handles auth request errors.
 
 Swagger UI is available at `/swagger`; the generated JSON at `/api-docs` documents
-the three auth operations, schemas, success codes and relevant failures.
+the auth operations, schemas, success codes and relevant failures.

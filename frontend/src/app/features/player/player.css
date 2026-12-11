@@ -1,0 +1,58 @@
+:host {
+  flex: 1;
+}
+
+.player-stage {
+  --scene-copy-width: 56rem;
+}
+
+.scene-heading,
+.player-actions,
+.player-notice {
+  max-inline-size: var(--scene-copy-width);
+  margin-inline: auto;
+}
+
+.scene-heading .eyebrow,
+.centered {
+  text-align: center;
+}
+
+.cinematic-scene {
+  --scene-image-width: 100%;
+}
+
+.player-stage h1 {
+  font-size: var(--font-hero);
+  margin-block: var(--space-3) var(--space-6);
+  overflow-wrap: anywhere;
+}
+
+.player-actions {
+  margin-block: var(--space-5);
+}
+
+.player-actions p {
+  margin-block: var(--space-3);
+}
+
+.choices {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+}
+
+.choices legend,
+.player-notice {
+  margin-bottom: var(--space-4);
+}
+
+.choice-btn {
+  overflow-wrap: anywhere;
+}
+
+.player-stage a.btn {
+  margin: var(--space-3) var(--space-2) 0 0;
+}

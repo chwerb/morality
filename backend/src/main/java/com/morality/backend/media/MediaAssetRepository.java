@@ -18,4 +18,11 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, UUID> {
                 and asset.experience.id = :experienceId and asset.id = :mediaId
             """)
     Optional<MediaAsset> findPublished(UUID experienceId, UUID mediaId);
+
+    @Query("""
+            select asset from PublishedStoryVersion version join version.media asset
+            where version.id = :versionId and asset.id = :mediaId
+                and asset.experience.id = version.experience.id
+            """)
+    Optional<MediaAsset> findInVersion(UUID versionId, UUID mediaId);
 }

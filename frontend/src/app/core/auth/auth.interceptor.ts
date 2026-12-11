@@ -14,7 +14,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const apiPath = new URL(auth.apiUrl, origin).pathname.replace(/\/$/, '');
   const publicAuth =
     request.method === 'POST' &&
-    (path === `${apiPath}/auth/login` || path === `${apiPath}/auth/register`);
+    ['login', 'register', 'register-reader'].some((action) => path === `${apiPath}/auth/${action}`);
   const publicExperiences =
     request.method === 'GET' &&
     (path === `${apiPath}/public/experiences` || path.startsWith(`${apiPath}/public/experiences/`));
