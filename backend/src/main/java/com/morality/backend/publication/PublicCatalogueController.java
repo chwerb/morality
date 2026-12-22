@@ -3,6 +3,7 @@ package com.morality.backend.publication;
 import com.morality.backend.media.MediaService;
 import com.morality.backend.publication.PublicationDtos.CatalogueEntry;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
+@Tag(name = "Public catalogue", description = "No token required. Only published metadata and media referenced by retained releases are public.")
 @RequestMapping("/api/public/experiences")
 public class PublicCatalogueController {
     private final PublicationService publication;

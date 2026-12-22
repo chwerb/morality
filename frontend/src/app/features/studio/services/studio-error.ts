@@ -1,3 +1,4 @@
+import { httpErrorMessage } from '../../../core/http-error';
 import { HttpErrorResponse } from '@angular/common/http';
 
 export class StudioDataError extends Error {
@@ -20,7 +21,6 @@ export function normalizeStudioError(error: unknown): StudioDataError {
     );
   }
   const messages: Record<number, string> = {
-    0: 'The server could not be reached. Check your connection and try again.',
     400: 'Please check your entries and try again.',
     401: 'Your session has expired. Sign in again to continue.',
     403: 'You do not have permission to access this experience.',
@@ -29,7 +29,8 @@ export function normalizeStudioError(error: unknown): StudioDataError {
   };
   const body = error.error;
   let message =
-    messages[error.status] ?? 'The server could not complete your request. Please try again later.';
+    messages[error.status] ??
+    httpErrorMessage(error, 'The server could not complete your request. Please try again later.');
   if (error.status === 400 || error.status === 409) {
     const detail = body?.detail ?? body?.message;
     if (typeof detail === 'string' && detail.length <= 1000) message = detail;

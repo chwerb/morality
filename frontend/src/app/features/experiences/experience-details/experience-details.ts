@@ -1,3 +1,5 @@
+import { httpErrorMessage } from '../../../core/http-error';
+import { DurationPipe } from '../duration.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,7 +19,7 @@ import { ExperienceService } from '../experience.service';
 
 @Component({
   selector: 'app-experience-details',
-  imports: [RouterLink, ExperienceCard],
+  imports: [RouterLink, ExperienceCard, DurationPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './experience-details.html',
   styleUrl: './experience-details.css',
@@ -81,10 +83,10 @@ export class ExperienceDetails {
             void this.router.navigate(['/play', session.sessionId]);
           }
         },
-        error: () => {
+        error: (error) => {
           if (this.experience()?.id !== experienceId) return;
           if (!this.auth.authenticated()) void this.signInToBegin(experienceId);
-          else this.beginError.set('Could not begin this experience. Try again.');
+          else this.beginError.set(httpErrorMessage(error, 'Could not begin this experience. Try again.'));
         },
       });
   }

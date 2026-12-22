@@ -1,10 +1,10 @@
+import { httpErrorMessage } from '../../core/http-error';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormGroup } from '@angular/forms';
 
 /** Use approved messages; never render raw server errors or rejected values. */
 export function authErrorMessage(error: unknown, form: FormGroup, registration = false): string {
   if (!(error instanceof HttpErrorResponse)) return 'We could not sign you in. Please try again.';
-  if (error.status === 0) return 'Unable to connect. Check your connection and try again.';
   if (error.status === 401) return 'The email address or password is incorrect.';
   if (registration && error.status === 409)
     return 'This email is already registered. Sign in or use another email address.';
@@ -21,7 +21,7 @@ export function authErrorMessage(error: unknown, form: FormGroup, registration =
     }
     return 'Some details could not be accepted. Check the highlighted fields and try again.';
   }
-  return 'The service is temporarily unavailable. Please try again.';
+  return httpErrorMessage(error, 'The service is temporarily unavailable. Please try again.');
 }
 
 /** Server validation applies to the submitted snapshot, not a later retry. */

@@ -16,7 +16,9 @@ public class OpenApiConfig {
                         .title("Morality API")
                         .version("1.0.0")
                         .description(
-                            "REST API for the Morality interactive narrative platform."
+                            "Browse published stories anonymously. For protected operations, use POST /api/auth/login "
+                            + "and paste the access token into Authorize. Studio endpoints require a writer account; "
+                            + "sessions retain the release selected at start."
                         ));
     }
 }

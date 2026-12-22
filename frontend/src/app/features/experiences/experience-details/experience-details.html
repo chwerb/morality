@@ -20,7 +20,7 @@
         <p class="eyebrow">An interactive philosophical narrative</p>
         <h1 id="experience-title" class="hero-title">{{ story.title }}</h1>
         @if (story.estimatedMinutes !== null) {
-          <p class="story-meta">{{ story.estimatedMinutes }} minutes</p>
+          <p class="story-meta">{{ story.estimatedMinutes | duration }}</p>
         }
         <div class="hero-actions">
           <button

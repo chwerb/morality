@@ -4,6 +4,7 @@ import com.morality.backend.publication.PublicationDtos.PublicationStatus;
 import com.morality.backend.publication.PublicationDtos.VersionInfo;
 import com.morality.backend.storygraph.GraphDtos.ValidationResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
 
 @RestController
+@Tag(name = "Publishing", description = "Writers check readiness and publish immutable releases of their own experiences.")
 @RequestMapping("/api/experiences/{experienceId}/publication")
 @SecurityRequirement(name = "bearerAuth")
 @ApiResponse(responseCode = "400", description = "Invalid experience UUID",

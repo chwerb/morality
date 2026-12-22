@@ -21,4 +21,5 @@ COPY --from=build /app/target/backend-0.0.1-SNAPSHOT.jar app.jar
 
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Ephemeral local key unless a persistent key is supplied.
+ENTRYPOINT ["sh", "-ec", "export JWT_SECRET=${JWT_SECRET:-$(head -c 32 /dev/urandom | base64)}; exec java -jar app.jar"]

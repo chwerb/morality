@@ -1,0 +1,23 @@
+name: Fresh clone Compose
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start without local configuration
+        run: |
+          test ! -f .env
+          docker compose up --build -d
+          curl -fsS --retry 45 --retry-all-errors --retry-delay 3 http://localhost:4200/api/health | grep -q '"UP"'
+          curl -fsS http://localhost:4200/ | grep -q '<app-root'
+          curl -fsS http://localhost:4200/api/public/experiences
+          curl -fsSL http://localhost:8080/swagger | grep -i 'swagger-ui'
+          curl -fsS http://localhost:8080/api-docs | jq -e '
+            [.paths[] | to_entries[] | select(.key | IN("get","post","put","patch","delete")) | .value]
+            | length >= 58 and all(.[]; (.summary | length) > 0 and (.responses | keys | any(startswith("2"))))'
+      - if: failure()
+        run: docker compose logs --tail 100

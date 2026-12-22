@@ -34,7 +34,7 @@ $jwtRandom.Dispose()
 .\mvnw.cmd spring-boot:run
 ```
 
-Run from this backend directory. For deployment, the integration coordinator must
+Run from this backend directory. The Docker image generates an ephemeral key when none is supplied. For persistent sessions,
 provide `JWT_SECRET` to the backend process/container through its environment. Keep
 the same secret across application restarts and instances. Replacing it invalidates
 existing tokens. Do not commit a secret or print it to logs.

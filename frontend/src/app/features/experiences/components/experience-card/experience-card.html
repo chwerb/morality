@@ -15,7 +15,7 @@
     }
     <div class="card-footer">
       @if (experience.estimatedMinutes !== null) {
-        <p class="metadata text-muted">{{ experience.estimatedMinutes }} min</p>
+        <p class="metadata text-muted">{{ experience.estimatedMinutes | duration: true }}</p>
       }
       <button
         type="button"
